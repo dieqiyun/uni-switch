@@ -17,13 +17,17 @@ import (
 // looks only there, and adds its own Go-http-client/1.1 when it finds
 // none, ahead of a "user-agent" written in any other case.
 func PutUserHeader(h http.Header, name, value string) {
+	if strings.EqualFold(name, "User-Agent") {
+		// A blank override would tell net/http to omit the header entirely.
+		if strings.TrimSpace(value) == "" {
+			return
+		}
+		name = "User-Agent"
+	}
 	for k := range h {
 		if strings.EqualFold(k, name) {
 			delete(h, k)
 		}
-	}
-	if strings.EqualFold(name, "User-Agent") {
-		name = "User-Agent"
 	}
 	h[name] = []string{value}
 }

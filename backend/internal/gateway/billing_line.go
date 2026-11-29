@@ -17,24 +17,33 @@ import (
 // every turn: 4% of a day's input read from the cache, against 96–99%
 // without the line (#1600, justrun1983). It goes on only to a Claude model
 // asked on Anthropic's Messages API (Anthropic's own, a relay's, Bedrock's),
-// as Claude Code sent it. The Claude subscription's run sends its own
-// (withoutBillingHeader), another uni-switch decides for the provider it picks,
-// and Code Assist is sent it as before (antigravityTurnsAway, #666).
+// as Claude Code sent it, except at Dieqiyun, which caches the system
+// prefix. The Claude subscription's run sends its own (withoutBillingHeader).
+// Code Assist uses the line in antigravityTurnsAway (#666).
 
 // billingLine is a system block that is the billing line and nothing else.
 var billingLine = regexp.MustCompile(`^x-anthropic-billing-header:(\s*[A-Za-z_]+=[^;\s]*;)*\s*$`)
 
-// keepsBillingLine says whether a request for model (wire, the vendor's name
-// for it) asked on to keeps Claude Code's billing line: a Claude model on
-// Anthropic's Messages API.
-func keepsBillingLine(to provider.Protocol, model, wire string) bool {
-	return to == provider.Anthropic && (anthropicModel.MatchString(model) || anthropicModel.MatchString(wire))
-}
-
 // dropsBillingLine says whether p's request for model asked on to goes
 // without the billing line.
 func dropsBillingLine(p provider.Provider, to provider.Protocol, model, wire string) bool {
-	return to != provider.CodeAssist && !keepsBillingLine(to, model, wire)
+	if to != provider.Anthropic {
+		return to != provider.CodeAssist
+	}
+	if !anthropicModel.MatchString(model) && !anthropicModel.MatchString(wire) {
+		return true
+	}
+	if p.Preset == "dieqiyun" {
+		return true
+	}
+	// The same endpoints can be entered as a custom provider.
+	host := provider.HostOf(p.Base(to))
+	for _, r := range provider.Preset("dieqiyun").Regions {
+		if r.Anthropic != "" && host == provider.HostOf(r.Anthropic) {
+			return true
+		}
+	}
+	return false
 }
 
 // withoutBillingLine is an Anthropic Messages body without Claude Code's
