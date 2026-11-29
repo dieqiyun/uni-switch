@@ -139,6 +139,7 @@ func TestUserAgentPassedOn(t *testing.T) {
 		{"default, uni-switch's classifier", true, nil, RouterAgent, uniSwitch},
 		{"default, uni-switch's image tool", true, nil, "claude-code/2.1.0 " + DrawAgent, uniSwitch},
 		{"default, the user's own header", true, map[string]string{"User-Agent": "mine/1"}, pi, "mine/1"},
+		{"Claude CLI, blank override", true, map[string]string{"user-agent": " "}, "claude-cli/2.1.179 (external, sdk-cli)", "claude-cli/2.1.179 (external, sdk-cli)"},
 		{"as uni-switch, the user's own header", false, map[string]string{"User-Agent": "mine/1"}, pi, "mine/1"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

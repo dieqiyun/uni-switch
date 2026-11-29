@@ -188,3 +188,53 @@ func TestBillingLineKeptForClaude(t *testing.T) {
 		}
 	}
 }
+
+func TestDieqiyunClaudeCachePrefix(t *testing.T) {
+	const model = "claude-sonnet-4-6"
+	for _, ua := range []string{"claude-cli/2.1.179 (external, sdk-cli)", "claude-cli/2.1.309 (external, claude-desktop-3p, agent-sdk/0.3.309)"} {
+		t.Run(ua, func(t *testing.T) {
+			f := &fake{t: t, ctype: "application/json", reply: `{"id":"msg","type":"message","role":"assistant","content":[],"stop_reason":"end_turn"}`}
+			up := setup(t, provider.Anthropic, f)
+			p := provider.Provider{ID: "relay", Name: "Relay", Preset: "dieqiyun", Anthropic: up.URL, Key: "qa-upstream", Models: []string{model}}
+			if err := provider.Save(p); err != nil {
+				t.Fatal(err)
+			}
+			s := New()
+			for i, cch := range []string{"aaaaa", "bbbbb"} {
+				body := claudeCodeTurn("relay/"+model, cch)
+				if i == 1 {
+					body = strings.Replace(body, `],"metadata"`, `,{"role":"assistant","content":"hello"},{"role":"user","content":"again"}],"metadata"`, 1)
+				}
+				for _, path := range []string{"/v1/messages?beta=true", "/v1/messages/count_tokens"} {
+					askAs(t, s, path, body, ua)
+					if f.head.Get("User-Agent") != ua || f.head.Get("x-api-key") != p.Key {
+						t.Fatalf("%s: wrong client or provider credential", path)
+					}
+					got := gjson.GetBytes(f.got, "system").Raw
+					if want := gjson.Get(claudeCodeTurnWithoutLine(model), "system").Raw; got != want {
+						t.Errorf("%s: cacheable system blocks changed on turn %d: %s", path, i+1, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestBillingLineAtCustomMessagesEndpoint(t *testing.T) {
+	const model = "claude-sonnet-4-6"
+	for _, tt := range []struct {
+		base string
+		drop bool
+	}{
+		{"https://cfapi.dieqiyun.top", true},
+		{"https://hgapi.dieqiyun.top", true},
+		{"https://hw.dieqiyun.top/anthropic", true},
+		{"https://api.anthropic.com", false},
+		{"https://hw.dieqiyun.top.example.org", false},
+	} {
+		p := provider.Provider{Chat: "https://hw.dieqiyun.top/v1", Anthropic: tt.base}
+		if got := dropsBillingLine(p, provider.Anthropic, model, model); got != tt.drop {
+			t.Errorf("%s: dropsBillingLine = %v, want %v", tt.base, got, tt.drop)
+		}
+	}
+}

@@ -29722,8 +29722,8 @@
     },
     {
       "path": "docs/subsystems/gateway-routing.md",
-      "sha256": "43a59e39d8cd66cf577f68702c4fe4c08bdfed0192f33e8d7c16641fb8ea9898",
-      "reason": "Document watch model updates after delayed body parsing so timeout reports remain identifiable, alongside the retained local gateway and ordinary fallback contracts. Recognize a failed HTTP/1.1 request write when the reader returns EOF first; preserve complete-write and unknown-write boundaries."
+      "sha256": "2acfed39f050b13b8dd1ffcca62f1ba2cfe50085ecb29260666da8579422b871",
+      "reason": "Document watch model updates after delayed body parsing so timeout reports remain identifiable, alongside the retained local gateway and ordinary fallback contracts. Recognize a failed HTTP/1.1 request write when the reader returns EOF first; preserve complete-write and unknown-write boundaries. Document blank User-Agent overrides and the stable Claude cache prefix at Dieqiyun."
     },
     {
       "path": "docs/subsystems/gateway-sessions.md",
@@ -32686,8 +32686,8 @@
     },
     {
       "path": "internal/catalog/userheader.go",
-      "sha256": "7e51fe418c0aeffaefaa2bd683808f7667d877ee724b6dcf5e6fa8b25489368c",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "a6c55b234df98d1fad65bcf1b848f2c318d11c42f54590f9ab96fe33863675bd",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Preserve the outgoing client User-Agent for empty or whitespace-only provider overrides."
     },
     {
       "path": "internal/claudebridge/main_test.go",
@@ -34306,13 +34306,13 @@
     },
     {
       "path": "internal/gateway/billing_line_test.go",
-      "sha256": "3b886a846c43ce6815994ca64c15d9b1f1050bbd88f911b0f0499113c0a20df7",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "71e6da845d45f21db2b8d4cc82a4cef03d7c1e081f4e5992d0c93b5067c549d6",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Verify cacheable system blocks and client identity across turns on Messages and token counting, including custom endpoint selection."
     },
     {
       "path": "internal/gateway/billing_line.go",
-      "sha256": "ecbae88fd4ec56dec00e8067cc832a6acfea1f6f4356a90dd0d6b9132f6f5084",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow."
+      "sha256": "d8a838411983108603bc5544bb7592f7e616aa3a3fa1f0a42374e47edb1c992d",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove the per-turn Claude Code billing line at Dieqiyun Messages endpoints to preserve the cacheable prefix."
     },
     {
       "path": "internal/gateway/body_cap_test.go",
@@ -36386,8 +36386,8 @@
     },
     {
       "path": "internal/gateway/gateway.go",
-      "sha256": "561b119bcfe6c1e7cb3ea5a31b8a06e2f842440d94145065ed9dc6de38df323b",
-      "reason": "Remove third-party extension integration and preserve statically compiled core features and legacy data; update related regression coverage and documentation. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Remove external observability, OTLP/Langfuse collectors, gateway and usage observers, exported agent conversation traces, and related settings/UI/tests; retain local accounting and routing diagnostics. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove the Usage reports module, reporting APIs, tray totals and session Token/cost rendering; preserve local protocol accounting, account allowances, limits, routing diagnostics and session management. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Normalize invalid request envelopes across protocol parsers into safe JSON 400 diagnostics, preserve protocol error shapes, and prevent Gemini conversion from hiding trailing data. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads. Enforce explicit client provider selections on native Codex bare-model requests and native ChatGPT relay paths, recognizing client headers without requiring an attribution token."
+      "sha256": "f406c55a59d2be13241375df0f960798742d08dc4646ced0800672a4597f5663",
+      "reason": "Remove third-party extension integration and preserve statically compiled core features and legacy data; update related regression coverage and documentation. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Remove external observability, OTLP/Langfuse collectors, gateway and usage observers, exported agent conversation traces, and related settings/UI/tests; retain local accounting and routing diagnostics. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove the Usage reports module, reporting APIs, tray totals and session Token/cost rendering; preserve local protocol accounting, account allowances, limits, routing diagnostics and session management. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Normalize invalid request envelopes across protocol parsers into safe JSON 400 diagnostics, preserve protocol error shapes, and prevent Gemini conversion from hiding trailing data. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads. Enforce explicit client provider selections on native Codex bare-model requests and native ChatGPT relay paths, recognizing client headers without requiring an attribution token. Apply the selected provider billing-line rule to Messages token counting."
     },
     {
       "path": "internal/gateway/gathered.go",
@@ -39486,8 +39486,8 @@
     },
     {
       "path": "internal/gateway/user_agent_test.go",
-      "sha256": "491e4460037a22b9fb71522b3b8c621e141aca88e356b440da5882020d9ae6c7",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow."
+      "sha256": "8c27fffb97cdaaa15c007e1b039c216db10199f3301e73a0f830fad81fe0611e",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Verify the Claude CLI User-Agent reaches the upstream with a blank override."
     },
     {
       "path": "internal/gateway/user_agent.go",
