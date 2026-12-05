@@ -15,6 +15,7 @@ import (
 	"github.com/dieqiyun/uni-switch/backend/internal/appdir"
 	"github.com/dieqiyun/uni-switch/backend/internal/edit"
 	"github.com/dieqiyun/uni-switch/backend/internal/gateway"
+	"github.com/dieqiyun/uni-switch/backend/internal/provider"
 )
 
 // ZCode (Zhipu's desktop app) keeps its model providers in
@@ -474,13 +475,30 @@ func zcodeRules(path string, on, keep bool) error {
 		providers = append(providers, r)
 	}
 	var models, manual []any
+	var pickerIDs map[string]string
+	if on {
+		pickerIDs, err = provider.KeyGroupPickerIDs(sharedModels("zcode"))
+		if err != nil {
+			return err
+		}
+	}
+	pickerID := func(id string) string {
+		if current := pickerIDs[provider.KeyGroupRoute(id)]; current != "" {
+			return current
+		}
+		return id
+	}
 	byHand := map[any]bool{}
 	for _, r := range zcodeList(mcr, "manualProviderModelRules") {
 		if mine(r) {
 			if !on {
 				continue
 			}
-			byHand[r.(map[string]any)["modelId"]] = true
+			rule := r.(map[string]any)
+			if id, ok := rule["modelId"].(string); ok {
+				rule["modelId"] = pickerID(id)
+			}
+			byHand[rule["modelId"]] = true
 		}
 		manual = append(manual, r)
 	}
@@ -493,14 +511,23 @@ func zcodeRules(path string, on, keep bool) error {
 			continue
 		}
 		m := r.(map[string]any)
-		ours[m["modelId"]] = m
+		if id, ok := m["modelId"].(string); ok {
+			ours[pickerID(id)] = m
+		}
 	}
 
 	if on {
 		format := zcodeFormat(filepath.Dir(path))
 		searched, known := zcodeSearched()
+		for id := range searched {
+			if next := pickerID(id); next != id {
+				delete(searched, id)
+				searched[next] = true
+			}
+		}
 		var ids []string
 		for _, m := range sharedModels("zcode") {
+			m.ID = pickerID(m.ID)
 			ids = append(ids, m.ID)
 			if byHand[m.ID] {
 				// set by hand in ZCode: its own settings, and the default

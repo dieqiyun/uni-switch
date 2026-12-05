@@ -420,7 +420,9 @@ type Provider struct {
 	// sent one, AuthXAPIKey or AuthBearer: picked in the editor, or
 	// learned from that refusal (RetryOneAuth). Anthropic's, Bedrock's and
 	// Azure's own APIs, which take x-api-key alone, ignore it.
-	AuthHeader string `json:"authHeader,omitempty"`
+	AuthHeader          string `json:"authHeader,omitempty"`
+	OpenAIXAPIKey       bool   `json:"openAIXAPIKey,omitempty"`
+	UnversionedMessages bool   `json:"unversionedMessages,omitempty"`
 
 	// InsecureTLS has uni-switch take the certificate of the provider's own
 	// HTTPS host as it is, unchecked (#2383, fangzhengjin: a vLLM on the
@@ -636,8 +638,9 @@ type Provider struct {
 }
 
 type file struct {
-	Providers []Provider      `json:"providers"`
-	Groups    json.RawMessage `json:"groups,omitempty"`
+	LegacySQLiteImported bool            `json:"legacySQLiteImported,omitempty"`
+	Providers            []Provider      `json:"providers"`
+	Groups               json.RawMessage `json:"groups,omitempty"`
 	// Searches are the web search APIs a model's search goes to when no
 	// provider can search (see search_api.go).
 	Searches []SearchAPI `json:"searches,omitempty"`
@@ -1192,6 +1195,12 @@ func Save(p Provider) error {
 	p.Delisted = delistedWith(p, was)
 	p.DelistedAt = delistedAtWith(p, was)
 	if was != nil {
+		if was.OpenAIXAPIKey && (p.Chat != "" || p.Responses != "") {
+			p.OpenAIXAPIKey = true
+		}
+		if was.UnversionedMessages && p.Anthropic == was.Anthropic {
+			p.UnversionedMessages = true
+		}
 		if p.Was == nil {
 			p.Was = was.Was
 		}

@@ -46,6 +46,10 @@ try {
     assert.equal(await page.locator('.editor .request-endpoint').isVisible(),true);
     assert.equal(await page.locator('.editor .advanced').evaluate(e=>e.open),false);
     assert.equal(await page.locator('.editor .headers').count(),0);
+    const modelBox=page.locator('.editor .add-models');
+    const chatModel=modelBox.locator('[data-model="qa-chat"]'), otherModel=modelBox.locator('[data-model="qa-other"]');
+    assert.deepEqual(await page.locator('.editor .ebody > label').evaluateAll(labels=>labels.slice(0,5).map(l=>l.textContent)),await page.evaluate(()=>['Provider type','API key','API key group name','Request URL','Request endpoint'].map(label=>t(label))));
+    assert.equal(await modelBox.locator('.manual-models, details, input, .recommended-model, [data-model-action], .mchips-rest').count(),0);
     let mode='success', requests=0, releaseOld;
     await page.route('**/api/provider/list',async route=>{
      requests++;
@@ -56,18 +60,18 @@ try {
     });
     await page.locator('.editor .base-url').fill('https://qa-provider.invalid/v1');
     const key=page.locator('.editor input[type="password"]').first();await key.fill('qa-synthetic-key');
-    await page.locator('.recommended-model').waitFor();assert.ok(requests>=1);
+    await chatModel.waitFor();assert.ok(requests>=1);
     assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-chat','qa-other'],'models are selected automatically after discovery');
     assert.equal(await page.locator('.add-models-list [aria-pressed="true"]').count(),2);
     await page.locator('.add-models-list [data-model="qa-other"]').click();
     assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-chat'],'a user can deselect a model after automatic selection');
-    await page.locator('.add-models .fetch-models').click();await page.locator('.recommended-model').waitFor();
+    await page.locator('.add-models .fetch-models').click();await page.waitForFunction(()=>document.querySelector('.add-models').getAttribute('aria-busy')==='false');
     assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-chat','qa-other'],'explicit model fetching also selects the returned list');
-    await page.locator('[data-model-action="none"]').click();assert.deepEqual(await page.evaluate(()=>draft.extra),[]);
-    await page.locator('.recommended-model').click();assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-chat']);
-    await page.locator('.manual-models > summary').click();await page.getByRole('textbox',{name:await page.evaluate(()=>t('Model IDs')),exact:true}).fill('qa-manual');
+    await chatModel.click();await otherModel.click();assert.deepEqual(await page.evaluate(()=>draft.extra),[]);
+    await chatModel.click();assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-chat']);
     mode='empty';await page.locator('.add-models .fetch-models').click();await page.waitForFunction(()=>document.querySelector('.add-models').getAttribute('aria-busy')==='false');
-    assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-manual'],'empty responses preserve manual IDs');
+    assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-chat'],'empty refresh preserves the previous selection');
+    assert.equal(await modelBox.locator('[data-model="qa-chat"]').getAttribute('aria-pressed'),'true');
     mode='error';await key.fill('qa-invalid-key');
     try {await page.locator('.add-models-list .connection-details').waitFor();}
     catch(error) {console.error(JSON.stringify({engine,lang,requests,errors,state:await page.locator('.add-models').textContent()}));throw error;}
@@ -75,16 +79,17 @@ try {
     assert.equal(await page.locator('.connection-details pre').isVisible(),false);
     await page.locator('.connection-details summary').click();assert.match(await page.locator('.connection-details pre').textContent(),/invalid_api_key/);
     assert.equal(await page.evaluate(()=>!!window.qaUnsafe),false);
-    assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-manual']);
+    assert.deepEqual(await page.evaluate(()=>draft.extra),[],'a changed key discards the old catalog');
+    assert.equal(await modelBox.locator('.manual-models, input, .recommended-model, [data-model-action], .mchips-rest').count(),0);
     mode='old';await key.fill('qa-old-key');await page.waitForFunction(()=>document.querySelector('.add-models').getAttribute('aria-busy')==='true');
     await page.waitForTimeout(80);mode='success';await key.fill('qa-new-key');
-    await page.locator('.recommended-model').waitFor();releaseOld?.();
+    await chatModel.waitFor();releaseOld?.();
     await page.waitForTimeout(100);assert.equal(await page.locator('[data-model="stale-model"]').count(),0);
-    assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-manual','qa-chat','qa-other'],'new discovery selects all models while keeping manual IDs');
+    assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-chat','qa-other'],'new discovery selects the new catalog');
     mode='old';await page.locator('.add-models .fetch-models').click();await page.waitForFunction(()=>document.querySelector('.add-models').getAttribute('aria-busy')==='true');
-    await page.getByRole('textbox',{name:await page.evaluate(()=>t('Model IDs')),exact:true}).fill('qa-during-request');
+    await chatModel.click();await otherModel.click();
     releaseOld?.();await page.locator('.add-models [data-model="stale-model"]').waitFor();
-    assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-during-request'],'manual changes during discovery take precedence over default selection');
+    assert.deepEqual(await page.evaluate(()=>draft.extra),[],'clearing the selection during refresh takes precedence over the default selection');
     await page.locator('.editor .advanced > summary').click();assert.equal(await page.locator('.editor .request-endpoint').isVisible(),true);
     await page.locator('.editor .advanced > summary').click();
     await page.setViewportSize({width:760,height:600});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -96,7 +101,7 @@ try {
     // The primary Dieqiyun form uses the same automatic defaults.
     mode='success';await page.locator('.uni-add').click();await page.locator('.editor').waitFor();
     await page.locator('.editor input[type="password"]').first().fill('qa-preset-key');
-    await page.locator('.recommended-model').waitFor();
+    await chatModel.waitFor();
     assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-chat','qa-other'],'Dieqiyun also selects the complete model list');
     await page.locator('.editor > .bar button').first().click();
     await page.locator('.action-confirm .primary').click();await page.locator('#modal').waitFor({state:'hidden'});
@@ -107,7 +112,7 @@ try {
      const providerHost='qa-newcomer-'+engine+'.invalid';
      await page.locator('.editor .base-url').fill('https://'+providerHost+'/v1');
      await page.locator('.editor input[type="password"]').first().fill('qa-synthetic-key');
-     await page.locator('.recommended-model').waitFor();
+     await chatModel.waitFor();
      assert.deepEqual(await page.evaluate(()=>draft.extra),['qa-chat','qa-other'],'saving needs no model-selection click');
      await page.locator('.editor > .bar .primary').click();
      await page.locator('.editor').waitFor({state:'detached'});
@@ -150,7 +155,7 @@ try {
     }
     await page.locator('#nav [data-view="sessions"]').click();assert.equal(await page.locator('.uni-add').isVisible(),false);
     assert.deepEqual(errors,[]);
-    checks.push({engine,lang,progressiveSettings:true,keyboardAndSearch:true,contextualAdd:true,automaticModels:true,automaticSelectAll:true,explicitSelectAll:true,presetSelectAll:true,manualSelectionPreserved:true,pendingSelectionPreserved:true,emptySelectionPreserved:true,recommendations:true,manualFallback:true,staleResponsesIgnored:true,friendlyErrors:true});
+    checks.push({engine,lang,progressiveSettings:true,keyboardAndSearch:true,contextualAdd:true,automaticModels:true,automaticSelectAll:true,explicitSelectAll:true,presetSelectAll:true,pendingSelectionPreserved:true,emptySelectionPreserved:true,fullyExpandedModels:true,catalogOnly:true,staleResponsesIgnored:true,friendlyErrors:true});
    }finally{await context.close();}
   }}finally{await browser.close();}
  }

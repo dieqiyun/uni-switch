@@ -45,14 +45,12 @@ try{
      assert.equal(await editor.locator(".ehead > b").innerText(),"蝶祈云API");
      assert.deepEqual(await editor.locator(".eps .ep code").allTextContents(),[
       "https://cfapi.dieqiyun.top/v1",
-      "https://cfapi.dieqiyun.top/v1",
-      "https://cfapi.dieqiyun.top",
      ]);
      assert.equal(await editor.locator(".site").getAttribute("data-url"),"https://www.dieqiyun.top");
      const endpoint=editor.locator(".service-endpoint");
      const requestEndpoint=editor.locator('.request-endpoint');
      assert.equal(await requestEndpoint.isVisible(),true);
-     assert.equal(await requestEndpoint.inputValue(),'');
+     assert.equal(await requestEndpoint.inputValue(),'chat');
      assert.equal(await requestEndpoint.evaluate(e=>!!e.closest('.advanced')),false);
      assert.equal(await endpoint.locator('.service-endpoint-url').innerText(),'https://cfapi.dieqiyun.top/v1','the selected URL is visible without opening the menu');
      await endpoint.focus();
@@ -63,7 +61,7 @@ try{
      await page.keyboard.press("Escape");
      assert.ok(await endpoint.evaluate(e=>e===document.activeElement),"Escape restores endpoint focus");
      assert.equal(await endpoint.getAttribute("aria-expanded"),"false");
-     for(const [index,host] of [[1,"haapi"],[2,"hw"],[0,"cfapi"]]){
+     for(const [index,host] of [[1,"hgapi"],[2,"hw"],[0,"cfapi"]]){
       await endpoint.click();
       const choice=page.getByRole("menuitemradio").nth(index);
       assert.ok((await choice.innerText()).includes(`https://${host}.dieqiyun.top`));
@@ -71,19 +69,20 @@ try{
       const base=`https://${host}.dieqiyun.top`;
       assert.equal(await endpoint.locator('.service-endpoint-url').innerText(),base+'/v1');
       assert.ok((await endpoint.getAttribute('aria-label')).includes(base+'/v1'));
-      assert.deepEqual(await editor.locator(".eps .ep code").allTextContents(),[base+"/v1",base+"/v1",base]);
+      assert.deepEqual(await editor.locator(".eps .ep code").allTextContents(),[base+"/v1"]);
       assert.ok(await endpoint.evaluate(e=>e===document.activeElement),"selection keeps keyboard focus");
       const response=page.waitForResponse(r=>r.url().endsWith("/api/provider/save"));
       await editor.locator(":scope > .bar .primary").click();
       const body=(await response).request().postDataJSON();
       assert.equal(body.chat,base+"/v1");
-      assert.equal(body.responses,base+"/v1");
-      assert.equal(body.anthropic,base);
-      assert.equal(body.endpointAPI,'auto');
+      assert.equal(body.responses,'');
+      assert.equal(body.anthropic,'');
+      assert.equal(body.endpointAPI,'chat');
       await editor.locator(".editor-error").waitFor();
      }
      for(const api of ['chat','responses','anthropic']){
-      await requestEndpoint.selectOption(api);
+      if(api==='anthropic') await editor.locator('[data-family="anthropic"]').click();
+      else await requestEndpoint.selectOption(api);
       const selected='https://cfapi.dieqiyun.top'+(api==='anthropic'?'':'/v1');
       assert.equal(await endpoint.locator('.service-endpoint-url').innerText(),selected);
       assert.deepEqual(await editor.locator('.eps .ep code').allTextContents(),[selected]);
@@ -94,8 +93,8 @@ try{
       for(const key of ['chat','responses','anthropic'])assert.equal(body[key],api===key?selected:'');
       await editor.locator('.editor-error').waitFor();
      }
-     await requestEndpoint.selectOption('');
-     assert.equal(await editor.locator('.eps .ep').count(),3);
+     await editor.locator('[data-family="openai"]').click();
+     assert.equal(await editor.locator('.eps .ep').count(),1);
      if(engine==="chromium"&&language==="zh"){
       await endpoint.click();
       await page.screenshot({path:resolve(root,".qa/dieqiyun-endpoints.png")});

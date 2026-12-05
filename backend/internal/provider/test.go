@@ -243,7 +243,7 @@ func tinyBody(q Provider, proto Protocol, model string) (url, body string) {
 			at, b, _ := VertexClaudeRequest("/v1/messages", fmt.Appendf(nil, `{"model":%q,"max_tokens":16,"messages":[{"role":"user","content":"hi"}]}`, model))
 			return q.Base(Anthropic) + at, string(b)
 		}
-		return q.Anthropic + "/v1/messages", fmt.Sprintf(`{"model":%q,"max_tokens":16,"messages":[{"role":"user","content":"hi"}]}`, model)
+		return q.Anthropic + q.UpstreamPath(Anthropic, "/v1/messages"), fmt.Sprintf(`{"model":%q,"max_tokens":16,"messages":[{"role":"user","content":"hi"}]}`, model)
 	case Gemini:
 		if q.IsVertex() {
 			return vertexTest(q, model)
@@ -757,6 +757,9 @@ func AuthHeaders(p Provider, proto Protocol) map[string]string {
 			return map[string]string{"Authorization": "Bearer " + p.Key}
 		}
 		return map[string]string{"x-api-key": p.Key, "Authorization": "Bearer " + p.Key}
+	}
+	if p.OpenAIXAPIKey && (proto == Chat || proto == Responses) {
+		return map[string]string{"x-api-key": p.Key}
 	}
 	return map[string]string{"Authorization": "Bearer " + p.Key}
 }

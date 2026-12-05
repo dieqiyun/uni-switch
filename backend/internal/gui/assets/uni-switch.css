@@ -85,6 +85,21 @@ html.uni-switch .service-endpoint-url { font-size:12px; line-height:1.5; color:v
 html.uni-switch .service-endpoint > svg { flex:none; }
 html.uni-switch .editor .request-endpoint { width:100%; min-height:36px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; cursor:pointer; }
 html.uni-switch .editor .request-endpoint:focus-visible { outline:2px solid var(--fg); outline-offset:2px; }
+.provider-families { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,124px),1fr)); gap:8px; }
+.provider-family { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); font:inherit; font-weight:600; cursor:pointer; }
+.provider-family .ic { width:22px; height:22px; }
+.provider-family[aria-pressed="true"] { background:var(--accent-soft); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.provider-family[aria-pressed="true"]::after { content:"✓"; margin-inline-start:auto; }
+.editor .request-endpoint:disabled { opacity:1; color:var(--muted); cursor:default; }
+.editor .models { gap:8px; min-width:0; }
+.editor .models > .mchips { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr)); align-content:start; gap:1px; padding:1px; border:1px solid var(--line); border-radius:8px; background:var(--line); scrollbar-width:thin; }
+.editor .models > .mchips > button.mchip { justify-content:flex-start; min-width:0; height:auto; min-height:34px; padding:5px 8px; border:0; border-radius:0; font-size:12px; text-align:start; overflow-wrap:anywhere; }
+.editor .models > .mchips > .mchip::before { content:""; flex:none; width:14px; height:14px; border:1px solid var(--muted); border-radius:3px; visibility:visible; text-align:center; line-height:14px; }
+.editor .models > .mchips > .mchip.on::before { content:"✓"; background:var(--accent); color:var(--card); border-color:var(--accent); }
+.editor .models > .mchips > .hint { grid-column:1/-1; background:var(--card); padding-inline:8px; }
+.editor .models .mfoot { flex-wrap:nowrap; border-top:1px solid var(--line); padding-top:8px; }
+.editor .models .mfoot > button { flex:0 1 auto; min-width:0; white-space:normal; }
+.editor .provider-family:focus-visible, .editor .models button:focus-visible { outline:2px solid var(--fg); outline-offset:-2px; }
 html.uni-switch #view-providers #pvHead { align-items:center; flex-wrap:nowrap; gap:14px; min-height:32px; margin:8px 0 14px; padding:0; }
 html.uni-switch #view-providers #pvQ { flex:0 1 220px; width:220px; min-width:120px; background:var(--card); border:1px solid var(--line); border-radius:7px; }
 html.uni-switch #pvMask { white-space:nowrap; }
@@ -95,7 +110,12 @@ html.uni-switch .row.provider.uni-provider-active { border-color:var(--accent); 
 html.uni-switch .uni-provider-active .uni-use:disabled { opacity:1; background:var(--pill); color:var(--fg); border:1px solid var(--accent); }
 html.uni-switch .uni-client-target { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 html.uni-switch .uni-desktop-hint { flex-basis:100%; margin:0; color:var(--muted); font-size:12px; line-height:1.6; }
-html.uni-switch .uni-provider-pick select { width:100%; min-height:40px; margin:8px 0 16px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--fg); padding:8px; font:inherit; }
+html.uni-switch .modal .uni-provider-pick > .ebody { grid-template-columns:minmax(0,1fr); gap:7px; }
+html.uni-switch .uni-provider-pick .ehead h2 { margin:0; font-size:16px; line-height:1.4; }
+html.uni-switch .uni-provider-pick label { padding:0; text-align:start; }
+html.uni-switch .uni-provider-pick select { box-sizing:border-box; width:100%; min-width:0; min-height:40px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--fg); padding:8px; font:inherit; }
+html.uni-switch .uni-provider-pick .sub { margin:0; line-height:1.5; }
+html.uni-switch .uni-provider-pick .bar { justify-content:flex-end; }
 html.uni-switch .row.provider > .pv-handle, html.uni-switch .row.provider > .ic { grid-column:1; grid-row:1; width:36px; height:36px; margin:0; padding:8px; border-radius:10px; background:var(--pill); }
 html.uni-switch .row.provider > .pv-handle .ic { width:22px; height:22px; }
 html.uni-switch .row.provider > .who { grid-column:2; grid-row:1; min-width:0; }
@@ -218,9 +238,6 @@ html.uni-switch .uni-client-controls .uni-model { max-width:100%; padding:8px 12
 .connection-details > summary { cursor: pointer; width: fit-content; }
 .connection-details pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-height: 200px; overflow: auto; margin: 8px 0 0; font-size: 12px; }
 .res:has(.connection-details) { display: block; min-width: 0; }
-.manual-models { margin: 4px 0; }
-.manual-models > summary { padding: 8px 10px; font-weight: 400; }
-.manual-models > input { width: calc(100% - 20px); margin: 0 10px 10px; }
 .account-automation-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%; padding: 7px 0; }
 .account-automation-row > span:first-child { color: var(--muted); }
 .account-automation-error:empty { display: none; }
@@ -260,7 +277,6 @@ html.uni-switch #addSheet .custom-copy .hint { line-height: 1.5; white-space: no
 
 
 html.uni-native #textSizeRow, html.uni-native #loginRow { display: flex !important; }
-.manual-models > input { box-sizing: border-box; min-width: 0; max-width: calc(100% - 20px); }
 .res.connection-failure { display: block; height: auto; padding: 5px 7px; min-width: 0; white-space: normal; }
 .res.connection-failure .connection-reason { white-space: normal; }
 html.uni-switch .uni-update-row { flex-wrap:wrap; }

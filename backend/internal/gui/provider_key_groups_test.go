@@ -8,7 +8,18 @@ import (
 	"testing"
 
 	"github.com/dieqiyun/uni-switch/backend/internal/provider"
+	"github.com/dieqiyun/uni-switch/backend/internal/settings"
 )
+
+func TestAPIKeyGroupUnnamedChinese(t *testing.T) {
+	sandboxHome(t)
+	if err := settings.Save(settings.Settings{Lang: "zh"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := provider.DefaultKeyGroupName(2); got != "分组 2" {
+		t.Fatal(got)
+	}
+}
 
 func TestAPIKeyGroupsSaveCustomAndPreset(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

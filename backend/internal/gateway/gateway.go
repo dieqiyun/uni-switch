@@ -1166,6 +1166,10 @@ func modelObject(e provider.Entry) map[string]any {
 	m := map[string]any{"id": e.ID, "object": "model", "type": "model", "created": 0, "created_at": "2025-01-01T00:00:00Z",
 		"owned_by": e.Provider.ID, "display_name": e.PlainName(), "reasoning": e.Thinks(), "supported_reasoning_levels": levels,
 		"reasoning_levels": flat}
+	if e.Provider.KeyGroup() {
+		label := e.Label()
+		m["name"], m["display_name"] = label, label
+	}
 	// the window, as the names clients read it by: a group's context
 	// (uni-switch group set … context=) included
 	if e.Context > 0 {
@@ -1481,9 +1485,28 @@ func (s *Server) listModels(w http.ResponseWriter, r *http.Request) {
 	// (ZCode's custom provider), from a browser on another computer with
 	// the gateway key as ?key=
 	if r.URL.Query().Get("format") == "text" {
+		// This format is pasted into ID-only pickers. Give grouped entries
+		// the same readable, routable spelling as ZCode's generated list.
+		var grouped []catalog.Model
+		for _, m := range data {
+			id, _ := m["id"].(string)
+			label, _ := m["uni_switch_label"].(string)
+			if label != "" && strings.Contains(id, "/~key/") {
+				grouped = append(grouped, catalog.Model{ID: id, Name: label})
+			}
+		}
+		aliases, err := provider.KeyGroupPickerIDs(grouped)
+		if err != nil {
+			writeError(w, provider.Chat, 500, err.Error())
+			return
+		}
 		var b strings.Builder
 		for _, m := range data {
-			fmt.Fprintln(&b, m["id"])
+			id, _ := m["id"].(string)
+			if alias := aliases[id]; alias != "" {
+				id = alias
+			}
+			fmt.Fprintln(&b, id)
 		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		io.WriteString(w, b.String())
@@ -1532,6 +1555,7 @@ func (s *Server) model(w http.ResponseWriter, r *http.Request) {
 // An id that is uni-switch's as it stands (a provider named
 // anthropic) is left alone.
 func unprefixed(id string) string {
+	id = provider.KeyGroupRoute(id)
 	if real, ok := aliased(id); ok {
 		return real
 	}
@@ -1944,7 +1968,11 @@ func (s *Server) geminiCount(w http.ResponseWriter, model string, body []byte) {
 func (s *Server) geminiModels(w http.ResponseWriter, r *http.Request) {
 	models := []map[string]any{}
 	for _, e := range catalogFor(r) {
-		models = append(models, geminiModel(e.ID, e.Name))
+		name := e.Name
+		if e.Provider.KeyGroup() {
+			name = e.Label()
+		}
+		models = append(models, geminiModel(e.ID, name))
 	}
 	writeJSON(w, 200, map[string]any{"models": models})
 }
@@ -5111,7 +5139,7 @@ func (s *Server) forwardOnce(ctx context.Context, p provider.Provider, to provid
 		m := gjson.GetBytes(body, "model").String()
 		base = provider.MantleBase(base, m, !s.fits(p.ID, mantleRouteKey(m), to))
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+path, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+p.UpstreamPath(to, path), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -8548,6 +8576,7 @@ func decodeRequestWith(body []byte, dst any, decode func([]byte, any) error) err
 
 func validateModel(model string) (string, error) {
 	model = strings.TrimSpace(model)
+	model = provider.KeyGroupRoute(model)
 	if model == "" {
 		return "", errors.New("invalid request: model must be a nonempty string")
 	}
