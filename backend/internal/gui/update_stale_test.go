@@ -31,7 +31,7 @@ func TestStaleLatestIsNotUpToDate(t *testing.T) {
 	oldV := Version
 	Version = "0.1.1402"
 	defer func() { Version = oldV }()
-	u := &updater{} // nothing it may replace: a newer one is "available"
+	u := &updater{lang: "zh"} // match the page so a translation fetch does not affect the freshness count
 	oldU := updates
 	updates = u
 	defer func() { updates = oldU }()

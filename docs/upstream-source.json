@@ -47449,8 +47449,8 @@
     },
     {
       "path": "internal/gui/update_stale_test.go",
-      "sha256": "f49d36f45e54d091e9b62911665c4e9127756d8fee83604759be08b4b394c22b",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "038ca6ed8af9948b4e4e3e15960e0b35f227f1633512bcc563aa2cab26719b4c",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Keep the freshness check in one locale to avoid an independent translation fetch."
     },
     {
       "path": "internal/gui/update_stuck_test.go",
