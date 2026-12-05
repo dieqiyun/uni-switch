@@ -15,7 +15,7 @@ func windowsInstallerCommand(path, directory string) *exec.Cmd {
 	// NSIS parses GetCommandLine itself and recognizes only a literal " /D=".
 	// Go's normal argument quoting hides that switch when the path has spaces.
 	// Quote only the executable; /D consumes the remaining unquoted directory.
-	cmd.SysProcAttr.CmdLine = syscall.EscapeArg(path) + " /D=" + directory
+	cmd.SysProcAttr.CmdLine = syscall.EscapeArg(path) + " /UPDATE /D=" + directory
 	return cmd
 }
 

@@ -4116,7 +4116,7 @@ dependencies = [
 
 [[package]]
 name = "uni-switch"
-version = "0.5.34"
+version = "0.5.35"
 dependencies = [
  "serde",
  "serde_json",

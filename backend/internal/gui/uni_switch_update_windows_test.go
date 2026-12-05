@@ -49,8 +49,8 @@ func TestWindowsInstallerKeepsDirectoryWithSpaces(t *testing.T) {
 			}
 			// Match NSIS exehead/Main.c: the space before /D= and the entire
 			// remaining directory are significant, including absence of quotes.
-			_, actual, found := strings.Cut(string(line), " /D=")
-			if !found || actual != directory {
+			flags, actual, found := strings.Cut(string(line), " /D=")
+			if !found || !strings.HasSuffix(flags, " /UPDATE") || actual != directory {
 				t.Fatalf("NSIS cannot retain install directory %q from command line %q", directory, line)
 			}
 		})

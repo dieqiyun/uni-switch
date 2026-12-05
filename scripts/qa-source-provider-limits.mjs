@@ -52,7 +52,7 @@ try{
     await key.fill(`qa-new-${engine}-${lang}`);await removed();
     await page.locator('.editor .advanced > summary').click();
     await page.locator('.editor .base-url').fill(endpoint);
-    await page.locator('.recommended-model').waitFor();await page.locator('.recommended-model').click();
+    await page.locator('.add-models [data-model="qa-model"][aria-pressed="true"]').waitFor();
     const before=new Set((await directory()).providers.map(p=>p.id));
     await save();
     const created=(await directory()).providers.find(p=>!before.has(p.id));assert.ok(created);

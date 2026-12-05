@@ -75,14 +75,15 @@ Dedicated account-warmup and account-checkin settings routes validate ownership
 and save one account; ordinary settings saves preserve these maps.
 
 Adding a custom provider needs only its address and key; an omitted name comes
-from the address. Request URL is followed by a visible Request endpoint selector.
-Custom providers keep their existing per-protocol URLs and switch the primary
-URL field with this selector; identity and alternate endpoints remain under
-Advanced. Dieqiyun offers Automatic (recommended), Chat Completions, Responses
-and Anthropic Messages. An explicit choice scopes model listing, connection
-tests and saved routing to that endpoint. Automatic retains all supported URLs.
-Existing single-endpoint providers reopen with that selection and the correct
-server node; switching back to Automatic restores that node's supported URLs.
+from the address. New custom and Dieqiyun providers start with a logo-labelled
+provider type. OpenAI offers Chat Completions and Responses. Anthropic uses
+Messages. Model listing, tests and saved routing use the selected endpoint.
+Existing mixed configurations retain their addresses until the user selects a
+type. A saved single endpoint reopens on its protocol and server node. The
+form starts with provider protocol type, API key credentials and group,
+request URL and request endpoint, in that order. The model list shows every
+entry in the dialog's main scroll area. Each entry toggles its own selection.
+In the editor, Fetch, Test and Forget share one row above the list's source.
 Tests never save draft credentials or endpoints. Test failures appear below
 their corresponding URL and expand the row; request-level failures appear below
 the Test button. Expanding technical details never overlaps another row.
@@ -102,14 +103,16 @@ and a 120-second queue wait when those values are omitted; explicit API values
 take precedence. Existing providers and copies receive no new defaults.
 Model listing starts after a short pause when
 address/key are available, for custom providers and the retained relay preset.
-Recommendations use model metadata when available and offer a general chat
-model otherwise. A successful automatic or explicit model-list fetch selects
-all returned models and keeps manually entered IDs. Users can then deselect
-individual models, pick none or adjust the selection. Selection edits made
-while a request is pending take precedence over the default selection.
-Failed or empty responses leave the current selection unchanged. Existing
-saved providers keep their own model choices when refreshed.
-Failures open the manual entry field. Generation, draft identity and request
+A successful automatic or explicit model-list fetch selects all returned
+models. Users can then adjust individual models.
+Selection edits during a refresh take precedence over the default selection.
+For the same connection, failed or empty responses keep the previous list
+and picks available and allow a retry. Changing credentials or the endpoint
+clears the previous connection's list and picks. Both provider forms use list
+selection only. The editor shows the effective selections of older automatic
+configurations and writes explicit selections when the user changes them.
+Stored model names, prices and reasoning levels survive ordinary saves.
+Generation, draft identity and request
 fingerprints prevent a late response from changing another form or newer input.
 
 Connection errors show a concise reason first with technical text under View

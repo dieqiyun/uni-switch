@@ -488,11 +488,12 @@ func accountLabel(p provider.Provider) (name, icon string) {
 }
 
 type providerAgent struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Icon    string `json:"icon"`
-	Current bool   `json:"current"` // this agent is on one of this provider's models now
-	Model   string `json:"model,omitempty"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Icon       string `json:"icon"`
+	Current    bool   `json:"current"` // this agent is on one of this provider's models now
+	Model      string `json:"model,omitempty"`
+	ModelLabel string `json:"modelLabel,omitempty"`
 	// Hides are this provider's models (by model id) the agent's own model
 	// list leaves out, set on the Agents page (provider.ModelOff): the
 	// editor's model picks are every agent's, so it says which agent
@@ -624,7 +625,7 @@ func agentModel(a *agent.Agent) string {
 // for each provider (reading it may ask the agent itself, as Alma's does).
 type agentUse struct {
 	*agent.Agent
-	pid, model string
+	pid, model, modelLabel string
 	// off is the agent's own model list's picks (provider.ModelOff), nil
 	// when it leaves nothing out, or another agent sharing its list (a WSL
 	// one, an omp profile) says it already
@@ -646,6 +647,11 @@ func agentUses(agents []*agent.Agent) []agentUse {
 		if pid, model, ok := strings.Cut(v, "/"); ok {
 			if _, err := provider.Find(pid); err == nil {
 				u.pid, u.model = pid, model
+				if strings.HasPrefix(model, "~key/") {
+					if e, ok := provider.EntryOf(v); ok {
+						u.model, u.modelLabel = e.Model, e.Label()
+					}
+				}
 			}
 		}
 		out = append(out, u)
@@ -1024,7 +1030,7 @@ func providerInfoWith(p provider.Provider, ls provider.Listing, agents []agentUs
 	}
 	out.ListError = p.ListError()
 	for _, a := range agents {
-		pa := providerAgent{ID: a.ID, Name: a.Name, Icon: a.Icon, Current: a.pid == p.ID, Model: a.model}
+		pa := providerAgent{ID: a.ID, Name: a.Name, Icon: a.Icon, Current: a.pid == p.ID, Model: a.model, ModelLabel: a.modelLabel}
 
 		if a.off != nil {
 			for i, m := range out.Models {

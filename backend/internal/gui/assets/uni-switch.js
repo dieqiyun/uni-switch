@@ -214,6 +214,7 @@ if (window.bootPrefs?.uniSwitch) (() => {
         if(current)useProvider(current,use);
       });
       use.disabled=!!p.off;
+      use.dataset.focusKey="use-provider-"+p.id;
       use.setAttribute("aria-label",t("Use {provider} in {client}",{provider:p.name,client:agent?.name||primary.find(([id])=>id===selected)?.[1]}));
       const edit=button(say("编辑","Edit"),"uni-edit",e=>{e.stopPropagation();row.onclick(e);});
       edit.setAttribute("aria-label",t("Edit")+" "+p.name);
@@ -227,14 +228,15 @@ if (window.bootPrefs?.uniSwitch) (() => {
       use.disabled=!!p.off||current;
       if(current)use.setAttribute("aria-label",t("In use")+" · "+p.name);
       const modelFieldHere=agent?.fields?.find(f=>f.key==="model");
-      const chosen=p.agents.find(a=>a.id===selected&&a.current)?.model;
+      const currentAgent=p.agents.find(a=>a.id===selected&&a.current);
+      const chosen=currentAgent?.model;
       const active=p.models.filter(m=>m.on);
       const model=active.find(m=>chosen&&(m.id===chosen||m.name===chosen||p.id+"/"+m.id===chosen))
         ||active.find(m=>modelFieldHere?.value===p.id+"/"+m.id||modelFieldHere?.value==="uni-switch/"+p.id+"/"+m.id);
       if(!p.account){const sub=row.querySelector(".who > .sub");if(sub)sub.textContent=p.host||"";}
       const meta=el("dl","uni-card-meta");
       const item=(label,value)=>{const d=el("div","");d.append(el("dt","",label),el("dd","",value));return d;};
-      const modelInfo=item(t(model||chosen?"Current model":"Available models"),model?.name||model?.id||chosen||t(active.length===1?"{n} model":"{n} models",{n:active.length}));
+      const modelInfo=item(t(model||chosen?"Current model":"Available models"),currentAgent?.modelLabel||model?.name||model?.id||chosen||t(active.length===1?"{n} model":"{n} models",{n:active.length}));
       modelInfo.querySelector("dd").title=active.map(m=>m.name||m.id).join("\n");
       meta.append(modelInfo);
       const windows=[...new Set((model?[model]:active).map(m=>m.context).filter(n=>n>0))].sort((a,b)=>a-b);
@@ -284,17 +286,22 @@ if (window.bootPrefs?.uniSwitch) (() => {
   }
   async function useProvider(p,trigger) {
     const client=selected;
-    trigger.disabled=true;
+    if(trigger.getAttribute("aria-busy")==="true")return;
+    trigger.setAttribute("aria-busy","true");
     try {
       const models=await api("agents/provider-models/"+encodeURIComponent(client)+"?provider="+encodeURIComponent(p.id));
       if(!models.length){status(t("{p} exposes no models yet — pick some below",{p:p.name}),"warn");return;}
       const ed=el("div","editor uni-provider-pick");
-      ed.append(el("h2","",t("Use {provider} in {client}",{provider:p.name,client:primary.find(([id])=>id===client)?.[1]||client})));
-      const label=el("label","",t("Current / available model"));
+      const head=el("div","ehead");
+      head.append(el("h2","",t("Use {provider} in {client}",{provider:p.name,client:primary.find(([id])=>id===client)?.[1]||client})));
+      ed.append(head);
+      const label=el("label","",t("Model"));
       const choose=el("select","");choose.id="uniProviderModel";label.htmlFor=choose.id;
       for(const m of models){const o=document.createElement("option");o.value=m.value;o.textContent=m.label||m.value;choose.append(o);}
       const existing=state.agents.find(a=>a.id===client)?.fields.find(f=>f.key==="model")?.value;
       if(models.some(m=>m.value===existing))choose.value=existing;
+      const showName=()=>{choose.title=choose.selectedOptions[0]?.textContent||"";};
+      choose.addEventListener("change",showName);showName();
       ed.append(label,choose);
       if(client==="claude")ed.append(el("p","sub",t("Applies to Claude Code CLI and Claude Desktop. Restart Claude Desktop to load its new configuration.")));
       const bar=el("div","bar"),cancel=button(t("Cancel"),"text",()=>closeConfirmAsk());
@@ -306,9 +313,12 @@ if (window.bootPrefs?.uniSwitch) (() => {
           status(t("{client} uses {provider}",{client:client==="claude"?"Claude Code CLI + Claude Desktop":primary.find(([id])=>id===client)?.[1]||client})+(client==="claude"?" · "+t("Applies to Claude Code CLI and Claude Desktop. Restart Claude Desktop to load its new configuration."):""),"ok",9000);
         }catch(error){statusErr(error);apply.disabled=false;cancel.disabled=false;choose.disabled=false;}
       });
-      bar.append(cancel,apply);ed.append(bar);confirmAsk=ed;openModal(ed);choose.focus(NO_SCROLL);
+      bar.append(cancel,apply);ed.append(bar);
+      const currentTrigger=trigger.isConnected?trigger:document.querySelector(`[data-focus-key="${CSS.escape(trigger.dataset.focusKey)}"]`);
+      if(client!==selected || !currentTrigger || currentTrigger.disabled || !$("#modal").hidden)return;
+      currentTrigger.focus(NO_SCROLL);confirmAsk=ed;openModal(ed);choose.focus(NO_SCROLL);
     }catch(error){statusErr(error);}
-    finally{enhanceProviders();}
+    finally{trigger.removeAttribute("aria-busy");enhanceProviders();}
   }
   let openingProvider = false;
   async function openProviderSetup(custom = false, trigger = null) {

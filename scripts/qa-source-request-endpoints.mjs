@@ -32,6 +32,11 @@ try {
      const response=await route.fetch(), body=await response.json();
      const provider=body.providers.find(p=>p.id==='qa-endpoints');
      provider.chat='';provider.responses='https://hw.dieqiyun.top/v1';provider.anthropic='';provider.gemini='';provider.baseAPI='responses';
+     provider.models=['gpt-6','gpt-6.1-sol','gpt-6.1-terra','gpt-6.2-sol','gpt-6.2-astra','codex-auto-review'].map(id=>({id,name:id,on:true}));
+     const extra=language==='en'?125:7;
+     for(let n=0;n<extra;n++)provider.models.push({id:`catalog-${n}`,name:`Catalog ${n}`,on:false});
+     provider.fetched='2026-12-01T00:00:00Z';
+     provider.chosen=[];provider.bestInFamily=true;provider.noModels=false;
      await route.fulfill({response,json:body});
     });
     let mode='mixed',lastBody;
@@ -40,7 +45,7 @@ try {
      if(mode==='request-failure')return route.fulfill({status:400,json:{error:'503 synthetic upstream failure'}});
      if(mode==='pending') {await new Promise(r=>setTimeout(r,1000));try{await route.fulfill({json:{results:[]}});}catch{}return;}
      const apis=lastBody.endpointAPI==='auto'?['chat','responses','anthropic']:[lastBody.endpointAPI];
-     await route.fulfill({json:{results:apis.map((protocol,i)=>({protocol,ok:mode==='success'||i===0,ms:18,model:'qa-model',status:403,error:'403 synthetic permission denied '+('long-diagnostic-'.repeat(150))+' <script>window.qaUnsafe=true</script>'}))}});
+     await route.fulfill({json:{results:apis.map(protocol=>({protocol,ok:mode==='success',ms:18,model:'qa-model',status:403,error:'403 synthetic permission denied '+('long-diagnostic-'.repeat(150))+' <script>window.qaUnsafe=true</script>'}))}});
     });
     await page.route('**/api/provider/teststop',route=>route.fulfill({status:204,body:''}));
     await page.goto(link.href);await page.locator('#providers [data-id="qa-endpoints"] .uni-edit').click();
@@ -48,12 +53,34 @@ try {
     assert.equal(await choice.inputValue(),'responses');
     assert.equal(await url.innerText(),'https://hw.dieqiyun.top/v1','a saved single endpoint retains its node');
     assert.equal(await choice.isVisible(),true);
-    await choice.selectOption('');
+    assert.deepEqual(await choice.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),['chat','responses']);
+    assert.deepEqual(await editor.locator('.ebody > label').evaluateAll(labels=>labels.slice(0,4).map(l=>l.textContent)),await page.evaluate(()=>['Provider type','API key groups','Request URL','Request endpoint'].map(label=>t(label))));
+    const models=editor.locator('.models').first();
+    assert.equal(await models.locator('input, .mserves, [data-serves], .mnames, .model-manual, .mbulk, .mchips-fold, .mchips-rest, .model-count').count(),0);
+    for(const label of ["Vendor's list",'Picked only','Best in family','Usage only','Names, prices & levels','Add model']) {
+     assert.equal(await models.getByRole('button',{name:await page.evaluate(label=>t(label),label),exact:true}).count(),0);
+    }
+    assert.equal(await models.locator('.mchip[aria-pressed="true"]').count(),6,'effective legacy selection is shown');
+    assert.ok(await page.evaluate(()=>bestChosen() && !draft.chosen.length),'opening the editor preserves the saved policy');
+    assert.equal(await models.locator('.mchip.pick').count(),language==='en'?131:13);
+    assert.ok(await models.locator('.mchips').evaluate(list=>list.clientHeight+1>=list.scrollHeight),'only the dialog scrolls');
+    const first=models.locator('.mchip.pick').first();await first.focus();await first.press('Space');
+    assert.equal(await first.getAttribute('aria-pressed'),'false');
+    assert.equal(await first.evaluate(e=>e===document.activeElement),true);
+    assert.equal(await page.evaluate(()=>draft.chosen.length),5,'the other selections survive');
+    const actions=models.locator('.mfoot > button');
+    const actionNames=await page.evaluate(()=>['Fetch models again','Test models','Forget'].map(label=>t(label)));
+    assert.deepEqual(await actions.allTextContents(),actionNames);
+    for(const width of [760,1120]) {
+     await page.setViewportSize({width,height:780});
+     assert.ok(await actions.evaluateAll(buttons=>buttons.every(button=>Math.abs(button.getBoundingClientRect().y-buttons[0].getBoundingClientRect().y)<1)), 'all three buttons share one row');
+    }
+    if(engine==='chromium'&&language==='zh') {await actions.last().scrollIntoViewIfNeeded();await page.screenshot({path:resolve(root,'.qa/provider-model-expanded-zh.png')});}
     await editor.locator('.advanced > summary').click();
     const eps=editor.locator('.eps'), test=eps.locator(':scope > button[data-tests]');
-    assert.equal(await eps.locator('.ep').count(),3,'Automatic restores the node full endpoint set');
+    assert.equal(await eps.locator('.ep').count(),1);
     await test.click();await eps.locator('.connection-details').first().waitFor();
-    assert.equal(lastBody.endpointAPI,'auto');
+    assert.equal(lastBody.endpointAPI,'responses');
     const noOverlap=async()=>{
      const issues=await eps.evaluate(box=>{
       const rows=[...box.querySelectorAll(':scope > .ep')], problems=[];
@@ -77,7 +104,11 @@ try {
     const audit=await new AxeBuilder({page}).include('.editor').withRules(['label','select-name','button-name']).analyze();
     assert.deepEqual(audit.violations,[]);
     for(const api of ['chat','responses','anthropic']) {
-     await choice.selectOption(api);
+     if(api==='anthropic') {
+      await editor.locator('[data-family="anthropic"]').click();
+      assert.equal(await choice.isDisabled(),true);
+      assert.deepEqual(await choice.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),['anthropic']);
+     } else await choice.selectOption(api);
      const current=editor.locator('.eps');mode='success';
      await current.locator(':scope > button[data-tests]').click();await current.locator('.res.ok').waitFor();
      assert.equal(lastBody.endpointAPI,api);

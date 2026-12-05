@@ -83,7 +83,6 @@ let showHiddenAgents = false; // under them, the ones hidden by hand: a fold of 
 let pick = null; // { agent, field, options, items, cursor, anchor }
 let editing = null; // provider id being edited; { preset } or { custom: true } for a new one
 let draft = null; // the editor's working copy
-let naming = null; // the provider whose models' names and levels are open in its editor
 let advanced = null; // { of, open }: the editor's Advanced as it was opened or closed by hand, kept by
 // what the editor edits (editing), not its draft: a move to the plugin or a
 // refresh made under it starts a new draft, and the fold stays as left
@@ -6098,6 +6097,7 @@ function renderProviders(quiet) {
   keptIcons = null;
   markUpstream();
   view.scrollTop = top; // first: a closing dialog folds into its row where it is
+  if (confirmAsk?.isConnected) return;
   if (dialog) openModal(dialog, quiet); else closeModal();
 }
 
@@ -7201,11 +7201,8 @@ function providerDraftValue() {
   return JSON.stringify({ ...draft, headers: headersOf(draft?.headers), modelPrefs: modelPrefsOfDraft() });
 }
 function providerDirty() {
-  // Price boxes parse on change; a page closed while typing hasn't blurred one yet.
-  const active = document.activeElement;
   if (accountModelsDraft(providers?.providers?.find((p) => p.id === editing)) !== null) return true;
-  return !!draft && draft === providerDraftRef && (providerDraftValue() !== providerDraftBase ||
-    (active?.matches(".editor .mprice input") && active.value !== active.defaultValue));
+  return !!draft && draft === providerDraftRef && providerDraftValue() !== providerDraftBase;
 }
 // backdropClick(el, on) says whether a click on el is one on its backdrop:
 // pressed and let go both where on(e) says the backdrop is. A press inside
@@ -7308,19 +7305,6 @@ window.addEventListener("beforeunload", (e) => {
   }
 });
 
-// priceTypedError: a model with no list price given half a price in Names &
-// levels holds the Save, its empty box focused, rather than drop the half.
-function priceTypedError(ed) {
-  const id = Object.keys(draft?.priceTyped || {}).find((x) => !draft.chosen?.length || draft.chosen.includes(x));
-  if (id === undefined) return false;
-  const row = [...ed.querySelectorAll(".mname")].find((r) => r.querySelector("code")?.textContent === id);
-  [...(row?.querySelectorAll(".mprice input") || [])].find((i) => i.value.trim() === "" && !i.placeholder)?.focus(NO_SCROLL);
-  editorError(t("{id} has no list price: give its input and output prices", { id }), "warn");
-  return true;
-}
-
-// modelPrefsOfDraft: the names, levels and images staged in the editor's
-// Names, prices & levels, for its Save, or nothing when none changed.
 function modelPrefsOfDraft() {
   const x = draft?.modelPrefs;
   return x && Object.keys(x).length ? x : undefined;
@@ -8137,9 +8121,6 @@ function openModal(content, quiet) {
   const m = $("#modal"), d = m.firstElementChild;
   const fresh = m.hidden || m.classList.contains("out");
   const top = m.hidden ? 0 : d.querySelector(".ebody")?.scrollTop || 0;
-  // Names, prices & levels scrolls inside the body: keep its place.
-  const names = !fresh && d.querySelector(".mnames:not([hidden])");
-  const namesAt = names && { provider: names.dataset.provider, top: names.scrollTop };
   m.classList.remove("out");
   d.classList.remove("swap");
   if (!fresh && !quiet) { void d.offsetWidth; d.classList.add("swap"); } // content changed: a soft refresh, not a re-entrance
@@ -8168,8 +8149,6 @@ function openModal(content, quiet) {
   (focus || content.querySelector("input:not([disabled]), textarea, select, button:not([disabled])") || d).focus(NO_SCROLL);
   const body = content.querySelector(":scope > .ebody");
   if (body) body.scrollTop = top; // a re-render keeps the place
-  const nextNames = content.querySelector(".mnames:not([hidden])");
-  if (namesAt && nextNames?.dataset.provider === namesAt.provider) nextNames.scrollTop = namesAt.top;
   if (fresh) {
     m.classList.remove("held");
     d.style.top = d.style.maxHeight = "";
@@ -8265,7 +8244,9 @@ function closeModal() {
     m.classList.remove("out");
     d.replaceChildren();
     modalFormBase = "";
-    if (modalReturnFocus?.isConnected && !modalReturnFocus.closest("[hidden]")) modalReturnFocus.focus(NO_SCROLL);
+    const returnTarget = modalReturnFocus?.isConnected ? modalReturnFocus :
+      modalReturnFocus?.dataset.focusKey && document.querySelector(`[data-focus-key="${CSS.escape(modalReturnFocus.dataset.focusKey)}"]`);
+    if (returnTarget && !returnTarget.disabled && !returnTarget.closest("[hidden]")) returnTarget.focus(NO_SCROLL);
     else if (!$("#view-" + view).hidden) $("#view-" + view).focus(NO_SCROLL);
     modalReturnFocus = null;
     for (const a of [...m.getAnimations(), ...d.getAnimations()]) a.cancel();
@@ -8398,6 +8379,7 @@ const decideOnly = (p) => !!p?.decide && !(p.chat || p.responses || p.anthropic 
 const decidesModel = (p, id) => !!p.decide && (decideOnly(p) || (p.deciders ? p.deciders.includes(id) : id.split("/").some((s) => /^jev(?:-|$)/i.test(s))));
 // modelAPIs: those p has a URL for, if 2+ (01huadalang, Kayphoon)
 const modelAPIs = (p) => {
+  if (draft?.id === p.id && draft.requestAPI) return [];
   const urls = ["chat", "responses", "anthropic", "gemini"].filter((k) => ((draft?.id === p.id ? draft[k] : undefined) ?? p[k] ?? "").trim());
   return urls.length < 2 ? [] : PROTOS.filter(([k]) => urls.includes(k));
 };
@@ -8462,17 +8444,18 @@ function drawEditor(p, presetID) {
   // a preset already added is added again only through "Add another": one
   // more provider of it, under a name and id of its own
   const another = isNew && !!pr?.added;
-  // an editor opened afresh has Names, prices & levels folded: it stayed open in
-  // every editor after, until uni-switch was restarted (Hu9956, #868)
-  if (!draft) naming = unpickedShown = picksLeft = null;
   draft = draft || (p
     ? draftOf(p)
     : pr
       ? { id: pr.id, name: pr.name, preset: pr.id, key: "", chosen: [], extra: [], headers: [] }
       : { id: "", name: "", preset: "", chat: "", responses: "", anthropic: "", decide: "", catalog: "", key: "", api: "openai", chosen: [], extra: [], headers: [], icon: "" });
-  if (pr?.id === "dieqiyun" && draft.requestAPI === undefined) {
-    const configured = ["chat", "responses", "anthropic"].filter(k => p?.[k]);
-    draft.requestAPI = configured.length === 1 ? configured[0] : "";
+  const source = p || (draft.copyOf && providers.providers.find(x => x.id === draft.copyOf));
+  const configured = ["chat", "responses", "anthropic", "gemini", "decide"].filter(k => source?.[k]);
+  // Preserve imported multi-protocol and Gemini configurations until explicitly converted.
+  const familyForm = !p?.account && (custom || pr?.id === "dieqiyun") &&
+    !configured.some(k => k === "gemini" || k === "decide");
+  if (familyForm && draft.requestAPI === undefined) {
+    draft.requestAPI = configured.length > 1 && !isNew ? "" : configured.includes(source?.baseAPI) ? source.baseAPI : configured[0] || "chat";
   }
   if (isNew && !p?.account) draft.keyGroups = true;
   const ed = el("div", "editor roomy" + (isNew ? " new" : ""));
@@ -8499,6 +8482,39 @@ function drawEditor(p, presetID) {
 
   }
 
+  const endpointPick = el("select", "request-endpoint");
+  const endpointRow = field(t("Request endpoint"), endpointPick);
+  const credentialFields = familyForm ? document.createDocumentFragment() : ed;
+  const urlFields = familyForm ? document.createDocumentFragment() : ed;
+  let applyEndpoint = () => {};
+  let drawFamily = () => {};
+  if (familyForm) {
+    const families = el("div", "provider-families");
+    families.setAttribute("role", "group");
+    families.setAttribute("aria-label", t("Provider type"));
+    const labels = {chat: "Chat Completions · /chat/completions", responses: "Responses · /responses", anthropic: "Messages · /v1/messages"};
+    drawFamily = () => {
+      const api = draft.requestAPI;
+      for (const b of families.children) b.setAttribute("aria-pressed", String(!!api && b.dataset.family === (api === "anthropic" ? "anthropic" : "openai")));
+      const options = api === "anthropic" ? [api] : api ? ["chat", "responses"] : [""];
+      endpointPick.replaceChildren(...options.map(k => new Option(labels[k] || t("Saved endpoints"), k)));
+      endpointPick.value = api;
+      endpointPick.disabled = options.length === 1;
+    };
+    for (const [family, label] of [["openai", "OpenAI"], ["anthropic", "Anthropic"]]) {
+      const b = el("button", "provider-family"); b.type = "button"; b.dataset.family = family;
+      b.append(icon(family), el("span", "", label));
+      b.onclick = () => {
+        const next = family === "anthropic" ? "anthropic" : draft.requestAPI === "responses" ? "responses" : "chat";
+        if (next !== draft.requestAPI) applyEndpoint(next);
+      };
+      families.append(b);
+    }
+    endpointPick.onchange = () => applyEndpoint(endpointPick.value);
+    drawFamily();
+    ed.append(...field(t("Provider type"), families), ...endpointRow);
+  }
+
   // the agents already pointed here; a new one is pointed in the Agents tab
   if (p) {
     const on = p.agents.filter((a) => a.current);
@@ -8506,9 +8522,9 @@ function drawEditor(p, presetID) {
       const chips = el("div", "achips");
       for (const a of on) {
         const c = el("button", "achip on");
-        c.append(icon(a.icon), el("span", "n", a.name), el("span", "m", a.group || a.model));
+        c.append(icon(a.icon), el("span", "n", a.name), el("span", "m", a.group || a.modelLabel || a.model));
         c.title = a.group ? t("{agent} is on the routing group {group}, {model} here among its members — click to change", { agent: a.name, group: a.group, model: a.model })
-          : t("{agent} is on {model} — click to change", { agent: a.name, model: a.model });
+          : t("{agent} is on {model} — click to change", { agent: a.name, model: a.modelLabel || a.model });
         c.onclick = (ev) => pickForAgent(a, p, c, ev);
         chips.append(c);
       }
@@ -8554,13 +8570,14 @@ function drawEditor(p, presetID) {
   if (p && !p.account && !custom) idField();
   let fillEndpoints = () => {};
   // what a pasted curl command fills beyond the key (curlOf): a custom
-  // provider's Base URL and its API, and a new one's models
-  let curlBase = null, curlModel = null;
+  // provider's Base URL and its API
+  let curlBase = null;
   // a URL typed and not saved that a protocol switch carried to another
   // protocol: the protocol it was typed for, and the URL as typed
   let carried = null;
   // the Web search row, shown while there is an API it can search on
-  const searchable = () => !!((draft.anthropic || "").trim() || (draft.responses || "").trim());
+  const activeURL = k => draft.requestAPI && k !== draft.requestAPI ? "" : (draft[k] ?? (isNew && pr ? pr[k] : "")) || "";
+  const searchable = () => !!(activeURL("anthropic").trim() || activeURL("responses").trim());
   let showSearch = () => {};
   // the Certificate row, shown while a provider of the user's own has an
   // https:// address (#2383)
@@ -8571,20 +8588,22 @@ function drawEditor(p, presetID) {
   // the Compaction row, shown while the provider has a Responses API
   // (Provider.CarriesCompaction): Codex's own compaction can go only there
   let showCompaction = () => {};
-  const carriesCompaction = () => !!((draft.responses ?? (isNew && pr ? pr.responses : "")) || "").trim();
+  const carriesCompaction = () => !!activeURL("responses").trim();
   if (custom) {
     name = input(draft.name, t("e.g. My Relay"));
     name.oninput = () => { draft.name = name.value; if (isNew) draft.id = slug(name.value); };
-    queueMicrotask(() => advIn.prepend(...field(t("Name"), name)));
+    ed.append(...field(t("Name"), name));
     if (p) idField();
 
     // the base URL is the chosen protocol's; Responses alone where only it serves (#73)
     const pickAPI = v => {
-      if (draft.api === v) return;
+      if (draft.api === v && !familyForm) return;
       // Each protocol keeps its own URL (#105, #73, #1231).
       const from = apiField[draft.api], to = apiField[v];
       carried = null;
-      if (!draft[to] && draft[from] && draft[from] !== (p?.[from] || "")) {
+      if (familyForm && !draft[to] && draft[from]) {
+        draft[to] = respellURL(draft[from], v);
+      } else if (!familyForm && !draft[to] && draft[from] && draft[from] !== (p?.[from] || "")) {
         carried = { from, value: draft[from] };
         draft[to] = respellURL(draft[from], v);
         draft[from] = p?.[from] || "";
@@ -8594,6 +8613,7 @@ function drawEditor(p, presetID) {
     // Detection and pasted cURL commands update the visible selection too.
     const showApi = (v) => {
       draft.api = v;
+      if (familyForm) { draft.requestAPI = apiField[v]; drawFamily(); }
       draft.onEndpointPick?.(v);
       url.value = draft[apiField[v]] || "";
       url.placeholder = urlHint(v);
@@ -8613,14 +8633,19 @@ function drawEditor(p, presetID) {
     };
     const urlWrap = el("div", "stack");
     urlWrap.append(url);
-    const endpointPick = el("select", "request-endpoint");
-    for (const [value, label] of [["openai", "OpenAI Chat Completions · /chat/completions"], ["responses", "OpenAI Responses · /responses"], ["anthropic", "Anthropic Messages · /v1/messages"], ["gemini", "Gemini · /models/{model}:generateContent"]]) {
-      const option = el("option", "", label); option.value = value; endpointPick.append(option);
+    applyEndpoint = k => pickAPI(k === "chat" ? "openai" : k);
+    if (familyForm && draft.requestAPI) draft.api = draft.requestAPI === "chat" ? "openai" : draft.requestAPI;
+    url.value = draft[apiField[draft.api]] || "";
+    url.placeholder = urlHint(draft.api);
+    if (!familyForm) {
+      for (const [value, label] of [["openai", "OpenAI Chat Completions · /chat/completions"], ["responses", "OpenAI Responses · /responses"], ["anthropic", "Anthropic Messages · /v1/messages"], ["gemini", "Gemini · /models/{model}:generateContent"]]) {
+        endpointPick.append(new Option(label, value));
+      }
+      if (draft.api === "decide") endpointPick.append(new Option("System One · /systemone", "decide"));
+      endpointPick.value = draft.api;
+      endpointPick.onchange = () => pickAPI(endpointPick.value);
+      draft.onEndpointPick = v => { endpointPick.value = v; };
     }
-    if (draft.api === "decide") { const option = el("option", "", "System One · /systemone"); option.value = "decide"; endpointPick.append(option); }
-    endpointPick.value = draft.api;
-    endpointPick.onchange = () => pickAPI(endpointPick.value);
-    draft.onEndpointPick = v => { endpointPick.value = v; };
     // the APIs that answered a detection, taken for the provider: their
     // URLs set, one that wasn't found there (404, 405) cleared, and the
     // base URL's protocol one of those that answered
@@ -8632,18 +8657,17 @@ function drawEditor(p, presetID) {
       }
       const v = draft[apiField[draft.api]] ? draft.api : ["openai", "responses", "anthropic", "gemini", "decide"].find((a) => draft[apiField[a]]);
       showApi(v || draft.api);
-      draft.onModelPrefs?.(); // the APIs a model can be given follow the URLs
     };
     curlBase = (api, base) => {
+      if (familyForm && !["openai", "responses", "anthropic"].includes(api)) return;
       carried = null;
       draft[apiField[api]] = base;
       showApi(api);
-      draft.onModelPrefs?.();
     };
     // Detect asks OpenAI's, Anthropic's and Gemini's APIs (#1346)
-    queueMicrotask(() => advIn.append(...field(t("Detect APIs"), detectAPIs(p, () => url.value, useDetected))));
-    ed.append(...field(t("Request URL"), urlWrap));
-    ed.append(...field(t("Request endpoint"), endpointPick));
+    if (!familyForm) queueMicrotask(() => advIn.append(...field(t("Detect APIs"), detectAPIs(p, () => url.value, useDetected))));
+    urlFields.append(...field(t("Request URL"), urlWrap));
+    if (!familyForm) ed.append(...endpointRow);
   }
 
   // Cline's DeepSeek and GLM models pinned to their makers' APIs (sdytman, ARNO on Discord);
@@ -8706,7 +8730,6 @@ function drawEditor(p, presetID) {
     cancel.onclick = cancelEdit;
     const saveBtn = el("button", "text primary", t("Save"));
     saveBtn.onclick = () => {
-      if (pickingNone()) return editorError(t("Pick a model first."), "warn");
       const cx = parseContexts(draft.contexts || "");
       if (cx.error) return contextError(ed, cx.error);
       const ox = parseContexts(draft.outputs || "");
@@ -8729,10 +8752,9 @@ function drawEditor(p, presetID) {
       if (queue.bad) return queueError(ed, queue.bad);
       const priceRate = Number(draft.priceRate) || 0;
       const rateWindows = draft.rateWindows || null;
-      if (priceTypedError(ed)) return;
       const picked = accountModelsDraft(p);
       if (picked === false) return pickError();
-      const body = { id: p.id, models: chosenIds(), noModels: noneChosen(), bestInFamily: bestChosen(), hiddenDrawers: draft.hiddenDrawers, hiddenVideomakers: draft.hiddenVideomakers, fallback: draft.fallback, contexts: cx.map, outputs: ox.map, compacts: cpx.map, proxy, accountProxies: own.map, maxConcurrency, maxAccounts, ...queue, priceRate, rateWindows, modelPrefs: modelPrefsOfDraft(), pinUpstream: !!draft.pinUpstream, countFree: !!draft.countFree, ...(p.carriesCompaction ? { nativeCompaction: !!draft.nativeCompaction } : {}), ...routingOfDraft(p) };
+      const body = { id: p.id, models: draft.chosen, noModels: noneChosen(), bestInFamily: bestChosen(), hiddenDrawers: draft.hiddenDrawers, hiddenVideomakers: draft.hiddenVideomakers, fallback: draft.fallback, contexts: cx.map, outputs: ox.map, compacts: cpx.map, proxy, accountProxies: own.map, maxConcurrency, maxAccounts, ...queue, priceRate, rateWindows, modelPrefs: modelPrefsOfDraft(), pinUpstream: !!draft.pinUpstream, countFree: !!draft.countFree, ...(p.carriesCompaction ? { nativeCompaction: !!draft.nativeCompaction } : {}), ...routingOfDraft(p) };
       saving(saveBtn, t("Saving…"));
       saveAccountModelsDraft(picked).then(() => providerAction("save", body, t("{name} saved", { name: p.name })), (e) => { doneSaving(saveBtn); editorError(e.message || String(e)); }); };
     bar.append(cancel, saveBtn);
@@ -8799,13 +8821,13 @@ function drawEditor(p, presetID) {
     if (curlBase && c.api) { curlBase(c.api, c.base); took.push(t("Base URL") + " (" + t(API_NAMES[c.api]) + ")"); }
     // no key box when keys are Accounts: none taken unseen
     if (c.key && key.isConnected) { key.value = draft.key = c.key; countKeys(); took.push(t("API key")); }
-    if (curlModel && c.model) { curlModel(c.model); took.push(t("model {model}", { model: c.model })); }
     if (took.length) notes.push(t("Filled in from the curl command: {what}.", { what: took.join(" · ") }));
     if (curlBase && !c.api) notes.push(t("Its URL isn't an address ending in /chat/completions, /messages or /responses: type the base URL."));
     if (curlBase && c.urlHole) notes.push(t("Replace {part} in the base URL.", { part: c.urlHole }));
     if (c.placeholder) notes.push(t("Its key, {key}, only stands for one: paste your own API key.", { key: c.placeholder }));
     if (!c.key) shown(key)?.focus(NO_SCROLL);
     editorError(notes.join(" "), "note");
+    ed.dispatchEvent(new Event("change", { bubbles: true }));
     return true;
   };
   // not fromCurl itself: an on-handler giving back false cancels the paste
@@ -8871,16 +8893,16 @@ function drawEditor(p, presetID) {
     ];
   };
   if (addressField) ed.append(...addressField);
-  if (p?.keyList?.length) ed.append(...field(t("API key groups"), renderKeyAccounts(p), t("Client models appear as Model · Group · Provider. Each group uses its own API key.")));
+  if (p?.keyList?.length) credentialFields.append(...field(t("API key groups"), renderKeyAccounts(p), t("Client models appear as Model · Group · Provider. Each group uses its own API key.")));
   if (p?.keyList?.filter((k) => k.on).length > 1) ed.append(...renderRouting(p));
   else if (vertex) ed.append(...vertexFields());
   // keys are replaced in Accounts; the box is for no key yet (Kylin_Cloud on X)
-  else if (!p?.keyList?.length) ed.append(...field(t("API key"), keyWrap));
+  else if (!p?.keyList?.length) credentialFields.append(...field(t("API key"), keyWrap));
   if (!vertex && !p?.account && !p?.keyList?.length) {
     const groupName = input(draft.keyName || "", t("Group name, e.g. Premium"));
     groupName.className = "key-group-name";
     groupName.oninput = () => { draft.keyName = groupName.value; draft.keyGroups = true; };
-    ed.append(...field(t("API key group name"), groupName, t("Client models appear as Model · Group · Provider. Each group uses its own API key.")));
+    credentialFields.append(...field(t("API key group name"), groupName, t("Client models appear as Model · Group · Provider. Each group uses its own API key.")));
   }
 
   // blank, the preset's (treeman_26897)
@@ -8908,9 +8930,9 @@ function drawEditor(p, presetID) {
 
   // a third-party Anthropic API's key header: both, or one for a service refusing two (Aloha)
   const twoKeyHeaders = () => {
-    if (p?.account || vertex) return false;
-    if (p && !custom) return !!p.bothAuth;
-    const a = ((draft.anthropic ?? (isNew && pr ? pr.anthropic : "")) || "").trim();
+    if (p?.account || vertex || (draft.requestAPI && draft.requestAPI !== "anthropic")) return false;
+    if (p && !custom && !familyForm) return !!p.bothAuth;
+    const a = activeURL("anthropic").trim();
     if (!a) return false;
     let host = "";
     try { host = new URL(/^[a-z]+:\/\//i.test(a) ? a : "https://" + a).hostname.toLowerCase(); } catch { return true; }
@@ -9109,20 +9131,13 @@ function drawEditor(p, presetID) {
     pick.setAttribute("aria-describedby", note.id);
     row[0].htmlFor = pick.id = "field-" + ++fieldIDs;
     row[1].append(note);
-    ed.append(...row);
-    const endpointPick = el("select", "request-endpoint");
-    for (const [value, label] of [["", t("Automatic (recommended)")], ["chat", "OpenAI Chat Completions · /chat/completions"], ["responses", "OpenAI Responses · /responses"], ["anthropic", "Anthropic Messages · /v1/messages"]]) {
-      const option = el("option", "", label); option.value = value; endpointPick.append(option);
-    }
-    endpointPick.value = draft.requestAPI;
-    endpointPick.onchange = () => {
-      draft.requestAPI = endpointPick.value;
-      // A saved single endpoint can switch back to the region's full set.
-      for (const key of ["chat", "responses", "anthropic"]) if (!draft[key] && cur?.[key]) draft[key] = cur[key];
-      draw(); refreshEndpoints(); showCompaction();
-      draft.onModelPrefs?.();
+    urlFields.append(...row);
+    applyEndpoint = api => {
+      const oldURL = draft[draft.requestAPI] || draft.chat || draft.responses || draft.anthropic;
+      if (!draft[api]) draft[api] = cur?.[api] || (oldURL && respellURL(oldURL, api)) || pr[api];
+      draft.requestAPI = api;
+      drawFamily(); draw(); refreshEndpoints(); showCompaction(); showAuth();
     };
-    ed.append(...field(t("Request endpoint"), endpointPick, t("Requests and tests use the selected endpoint. Automatic keeps all supported endpoints.")));
   } else if (pr?.regions?.length) {
     // Bedrock's ten regions don't fit the width: they scroll
     const seg = el("div", "segs regions");
@@ -9155,9 +9170,10 @@ function drawEditor(p, presetID) {
     ed.append(...field(t(pr.regionLabel || "Region"), seg, t(pr.splitAccounts ? "pick the region of your {p} account" : "which endpoint {p} is reached through", { p: pr.name })));
   }
 
+  if (familyForm) endpointRow[0].before(credentialFields, urlFields);
   if (p) ed.append(...field(t("Models"), renderModels(p), ""));
   // Azure's models are its deployments, listed with the key (#1995)
-  else if (pr?.id === "azure") ed.append(...field(t("Models"), el("div", "hint azure-models", t("No need to type them: once added, uni-switch lists the deployments this key can call. Type a deployment's name as a model id only if that list can't be fetched.")), ""));
+  else if (pr?.id === "azure") ed.append(...field(t("Models"), el("div", "hint azure-models", t("Deployments are listed after saving this key.")), ""));
   if (p?.drawIds?.length) ed.append(...renderDrawers(p));
   if (p?.filmIds?.length) ed.append(...renderVideomakers(p));
   {
@@ -9175,15 +9191,7 @@ function drawEditor(p, presetID) {
   }
   if (p && !decideOnly(p)) advIn.append(...field(t("Fallback"), renderFallback(p), fallbackHint(p)));
   else if (custom || (isNew && pr?.kind === "relay")) {
-    const ex = input(draft.extra.join(", "), t("model ids, comma separated · e.g. gpt-5.5, claude-sonnet-5"));
-    const pick = addFormModels(ex, pr);
-    ex.oninput = () => { draft.extra = typedIds(ex.value); pick.draw(); };
-    curlModel = (id) => {
-      if (!draft.extra.includes(id)) draft.extra = [...draft.extra, id];
-      ex.value = draft.extra.join(", ");
-      pick.draw();
-    };
-    ed.append(...field(t("Models"), pick.box, t("Models are selected by default. You can adjust the selection or enter model IDs manually.")));
+    ed.append(...field(t("Models"), addFormModels(pr)));
   }
 
   // Jev's endpoint can be the one its gateway's docs give — Cloudflare's
@@ -9247,6 +9255,7 @@ function drawEditor(p, presetID) {
     eps.style.display = "contents";
     fillEndpoints = () => {
       eps.replaceChildren();
+      if (familyForm && draft.requestAPI) return;
       const add = (label, key, ph, hint) => {
         if (apiField[draft.api] === key) return;
         const i = input(draft[key], ph, "url");
@@ -9338,12 +9347,12 @@ function drawEditor(p, presetID) {
   cancel.onclick = cancelEdit;
   const saveBtn = el("button", "text primary", t(isNew ? "Add" : "Save"));
   const save = () => {
-    if (p && pickingNone()) return editorError(t("Pick a model first."), "warn");
     // a typed icon address first; one that fails stays (hoobnn)
     const waiting = custom && ed.iconFlush?.();
     if (waiting) return waiting.then((ok) => ok && save());
     // new: an Add never replaces a provider that has the id already
-    const body = { id: p ? slug(draft.id) || p.id : draft.id, from: p?.id, name: draft.name, preset: draft.preset, key: draft.key || "", keyName: draft.keyName || "", keyGroups: !!draft.keyGroups, chat: draft.chat, responses: draft.responses, anthropic: draft.anthropic, gemini: (draft.gemini || "").trim(), catalog: draft.catalog, models: p ? chosenIds() : draft.extra, headers: headersOf(draft.headers), new: isNew };
+    const body = { id: p ? slug(draft.id) || p.id : draft.id, from: p?.id, name: draft.name, preset: draft.preset, key: draft.key || "", keyName: draft.keyName || "", keyGroups: !!draft.keyGroups, chat: draft.chat, responses: draft.responses, anthropic: draft.anthropic, gemini: (draft.gemini || "").trim(), catalog: draft.catalog, models: p ? draft.chosen : draft.extra, headers: headersOf(draft.headers), new: isNew };
+    if (isNew && draft.listSelection && !draft.extra.length) body.noModels = true;
     if (draft.requestAPI !== undefined) {
       body.endpointAPI = draft.requestAPI || "auto";
       Object.assign(body, requestEndpointURLs(draft, p || pr));
@@ -9406,7 +9415,6 @@ function drawEditor(p, presetID) {
     // These legacy values have no form controls; saving other fields preserves them.
     body.priceRate = Number(draft.priceRate) || 0;
     body.rateWindows = draft.rateWindows || null;
-    if (p && priceTypedError(ed)) return;
     if (draft.balanceToken) body.balanceToken = draft.balanceToken;
     else if (draft.clearBalanceToken) body.clearBalanceToken = true;
     if (team) {
@@ -9703,8 +9711,6 @@ function renderImport(im) {
   return ed;
 }
 
-// Which of the vendor's models the agents get to see: click to toggle, type
-// to add one the vendor's list lacks, Fetch models to ask the vendor again.
 // The endpoints a provider serves, with a Test that reports against each one.
 function renderEndpoints(p, src) {
   const eps = el("div", "eps");
@@ -9756,74 +9762,39 @@ function renderEndpoints(p, src) {
   return eps;
 }
 
-// showRest: the button at the foot of a long model list that draws the
-// models left out of it (#685: "… 4 more, filter to find them" named none of
-// them, so there was nothing to filter by). It goes down with what it opens.
-function showRest(n, open) {
-  const b = el("button", "text action mchips-rest", t("Show the other {n}", { n }));
-  b.dataset.unrolls = "";
-  b.onclick = (e) => { e.preventDefault(); open(); };
-  return b;
-}
-
 // detectAPIs: which APIs answer at the base URL typed, each sent the
 // smallest request (01huadalang); "Use these" takes those that answered.
 // DETECT_MAX: the most models one detection asks (provider.DetectMax)
 const DETECT_MAX = 30;
-// addFormModels: the add form's models, typed in (ex) or picked from the
-// vendor's list before anything is saved (#578); a chip ticked is in
-// draft.extra, which the Save sends as the models.
-function addFormModels(ex, preset) {
+function addFormModels(preset) {
   const d = draft, box = el("div", "stack add-models"), row = el("div", "detect-row");
   const go = el("button", "text action fetch-models", t("Fetch models")); go.type = "button";
-  ex.setAttribute("aria-label", t("Model IDs"));
-  const manual = el("details", "newcomer-fold manual-models");
-  manual.append(el("summary", "", t("Enter model IDs manually")), ex);
   row.append(go);
   const out = el("div", "models add-models-list"); out.setAttribute("aria-live", "polite");
   out.append(el("span", "hint", t("Enter the address and API key to load models automatically.")));
-  box.append(row, out, manual);
-  let listed = [], showAll = false, generation = 0, timer, controller, last = "", editor;
-  const q = input("", ""); q.classList.add("add-models-filter"); q.setAttribute("aria-label", t("Filter models"));
-  q.oninput = () => draw(); q.onkeydown = e => e.stopPropagation();
-  const chips = el("div", "mchips"), acts = el("div", "detect-acts");
-  const sync = () => { ex.value = d.extra.join(", "); };
-  const recommended = () => listed.find(m => m.best && !/embed|rerank/i.test(m.id)) || listed.find(m => !/embed|rerank|whisper|tts|image|dall-e/i.test(m.id));
+  box.append(out, row);
+  let listed = [], generation = 0, timer, controller, last, editor;
+  const chips = el("div", "mchips");
   const draw = () => {
-    if (!listed.length) return;
-    const focused = chips.contains(document.activeElement) ? document.activeElement.dataset.model : null;
-    const actionFocus = acts.contains(document.activeElement) ? document.activeElement.dataset.modelAction : null;
-    chips.replaceChildren(); acts.replaceChildren();
-    const f = q.value.trim().toLowerCase(), rec = recommended();
-    const match = listed.filter(m => !f || m.id.toLowerCase().includes(f) || (m.name || "").toLowerCase().includes(f));
+    chips.replaceChildren();
     const tells = modelTells(listed);
-    let shown = 0, hidden = 0;
-    for (const m of match) {
-      const on = d.extra.includes(m.id);
-      if (shown >= 120 && !f && !showAll && !on) { hidden++; continue; }
+    const selected = new Set(d.extra);
+    for (const m of listed) {
+      const on = selected.has(m.id);
       const c = el("button", "mchip pick" + (on ? " on" : "")); c.type = "button";
       c.append(el("span", "", m.name || m.id));
       c.setAttribute("aria-pressed", String(on));
       const tell = tellTag(tells.get(m.id)); if (tell) c.append(tell);
       c.title = m.id; c.dataset.model = m.id;
-      c.onclick = e => { e.preventDefault(); d.extra = on ? d.extra.filter(id => id !== m.id) : [...d.extra,m.id]; sync(); draw(); };
-      chips.append(c); shown++;
+      c.onclick = () => {
+        const picked = !selected.has(m.id);
+        if (picked) selected.add(m.id); else selected.delete(m.id);
+        d.extra = [...selected];
+        c.classList.toggle("on", picked);
+        c.setAttribute("aria-pressed", String(picked));
+      };
+      chips.append(c);
     }
-    if (hidden) chips.append(showRest(hidden, () => { showAll = true; draw(); }));
-    if (f && !match.length) chips.append(el("span", "hint", t("No model here matches “{q}”.", {q:q.value.trim()})));
-    acts.append(el("span", "hint", t("{n} of {all} picked", {n:d.extra.filter(id=>listed.some(m=>m.id===id)).length,all:listed.length})));
-    if (rec) {
-      const use = el("button", "text action recommended-model", t("Choose recommended: {model}", {model:rec.name||rec.id})); use.type = "button";
-      use.onclick = () => { if (!d.extra.includes(rec.id)) d.extra.push(rec.id); sync(); draw(); };
-      use.dataset.modelAction="recommended"; acts.append(use);
-    }
-    const all = el("button", "text action", t(f ? "Pick those shown" : "Pick all")); all.type="button";
-    all.onclick = () => { d.extra = [...new Set([...d.extra,...match.map(m=>m.id)])]; sync(); draw(); };
-    const none = el("button", "text action", t("Pick none")); none.type="button";
-    none.onclick = () => { d.extra=d.extra.filter(id=>!listed.some(m=>m.id===id)); sync(); draw(); };
-    all.dataset.modelAction="all";none.dataset.modelAction="none";acts.append(all,none);
-    if(focused) [...chips.children].find(c=>c.dataset.model===focused)?.focus(NO_SCROLL);
-    if(actionFocus) [...acts.children].find(c=>c.dataset.modelAction===actionFocus)?.focus(NO_SCROLL);
   };
   const bodyNow = () => {
     const body={...asTyped(),preset:d.preset||"",name:d.name||"",...(d.copyOf?{copyOf:d.copyOf,new:true}:{})};
@@ -9840,29 +9811,27 @@ function addFormModels(ex, preset) {
     if (!valid(body)) { out.replaceChildren(el("span","hint",t("Type the base URL first"))); return; }
     controller?.abort(); controller = new AbortController();
     go.classList.add("busy"); box.setAttribute("aria-busy","true"); last = fingerprint;
-    out.replaceChildren(el("span","hint",t("Asking the vendor…")));
+    const statusLine = el("div", "hint", t("Asking the vendor…"));
+    out.replaceChildren(statusLine);
+    if (listed.length) out.append(chips);
     const current = () => run===generation && draft===d && box.isConnected && stamp(bodyNow())===fingerprint;
     try {
       const r = await api("provider/list",body,null,controller.signal);
       if (!current()) return;
-      listed = r?.models || [];
-      out.replaceChildren();
-      if (!listed.length) {
-        out.append(el("span","hint",t("The vendor's list is empty. Type the model ids instead.")));
-        manual.open=true; return;
+      if (!r?.models?.length) {
+        statusLine.textContent = t("No models returned. Check the address and API key, then fetch again.");
+        return;
       }
-      // Select the returned list by default, keeping manual IDs. A selection
-      // edited while this request was pending belongs to the user.
+      listed = r.models;
+      const ids = new Set(listed.map(m => m.id));
       if (JSON.stringify(d.extra) === selection) {
-        d.extra = [...new Set([...d.extra, ...listed.map(m => m.id)])];
-        sync();
-      }
-      q.placeholder=t("filter {n} models…",{n:listed.length});
-      if (listed.length>24) out.append(q);
-      out.append(acts,chips); draw();
+        d.extra = [...ids];
+      } else d.extra = d.extra.filter(id => ids.has(id));
+      d.listSelection = true;
+      out.replaceChildren(chips); draw();
     } catch (e) {
       if (!current() || e.name==="AbortError") return;
-      connectionFailure(out,e.message); manual.open=true;
+      statusLine.replaceChildren(); connectionFailure(statusLine,e.message);
     } finally {
       if (run===generation) { go.classList.remove("busy"); box.setAttribute("aria-busy","false"); }
     }
@@ -9873,6 +9842,10 @@ function addFormModels(ex, preset) {
     if (fingerprint===last) return;
     // Invalidate immediately, before the debounce or any pending response lands.
     generation++; controller?.abort(); clearTimeout(timer);
+    if (last !== undefined) {
+      d.extra = []; d.listSelection = false;
+    }
+    last = fingerprint;
     listed=[]; out.replaceChildren(el("span","hint",t("Enter the address and API key to load models automatically.")));
     go.classList.remove("busy"); box.setAttribute("aria-busy","false");
     if (valid(body) && (body.key || d.copyOf)) timer=setTimeout(fetchModels,700);
@@ -9886,7 +9859,7 @@ function addFormModels(ex, preset) {
     editor.addEventListener("click",()=>queueMicrotask(queue));
     queue();
   });
-  return {box,draw};
+  return box;
 }
 
 function detectAPIs(p, base, use) {
@@ -9927,7 +9900,7 @@ function detectAPIs(p, base, use) {
   // the models the form has picked, saved or not: a new provider's typed
   // or ticked in its Models field (draft.extra), a saved one's chips with
   // the ids still in its add box
-  const picked = () => p ? chosenIds() : (draft.extra || []).filter((id, i, all) => id && all.indexOf(id) === i);
+  const picked = () => p ? draft.chosen : (draft.extra || []).filter((id, i, all) => id && all.indexOf(id) === i);
   // no key typed, none saved and none copied: a refusal is likely the key
   const keyless = () => {
     if ((draft.key || "").trim() || p?.key?.set || draft.vertex) return false;
@@ -9977,12 +9950,11 @@ function detectAPIs(p, base, use) {
         for (const x of ok) {
           const label = apiLabel(x.protocol);
           const b = el("button", "text action", t("Ask {model} on {api} only", { model: m, api: label }));
-          b.title = t("Staged in Names, prices & levels and made with the Save; Auto there gives it back");
+          b.title = t("{model} is asked on {api} once saved", { model: m, api: label });
           b.onclick = () => {
             stageAPI(pm, x.protocol);
             if (!draft[x.protocol]) use(r.results);
             for (const o of acts.querySelectorAll(".pick-api")) o.classList.toggle("on", o === b);
-            draft.onModelPrefs?.();
             status(t("{model} is asked on {api} once saved", { model: m, api: label }), "ok");
           };
           b.classList.add("pick-api");
@@ -9992,7 +9964,6 @@ function detectAPIs(p, base, use) {
     }
     out.append(acts);
   };
-  // a model's API staged in Names, prices & levels: the one it has saved stages nothing
   const stageAPI = (pm, proto) => {
     const prefs = draft.modelPrefs = draft.modelPrefs || {};
     const id = pm.id;
@@ -10040,11 +10011,8 @@ function detectAPIs(p, base, use) {
     if (!r.results.some((x) => x.ok)) acts.append(noneAnswered());
     else {
       const take = el("button", "text action", t("Use these"));
-      // only a saved provider's models are given an API; a new one's, in
-      // Names, prices & levels once it is saved
       const give = p ? Object.entries(only).map(([id, a]) => [p.models.find((x) => x.id === id), a]).filter(([pm]) => pm) : [];
-      take.title = give.length ? t("Set the URLs of the APIs that answered, and give each model that answered on one API only that API (staged in Names, prices & levels, made with the Save)")
-        : t("Set the URLs of the APIs that answered; one not found there is cleared");
+      take.title = t("Set the URLs of the APIs that answered; one not found there is cleared");
       take.onclick = () => {
         for (const [pm, a] of give) stageAPI(pm, a);
         use(r.results);
@@ -10094,45 +10062,22 @@ function testButton(p, label, tip, run) {
   return b;
 }
 
-// typedIds: the model ids typed in an add box or a Models field: split at
-// commas and line breaks only, since an id can hold a space ("Opus 5.5",
-// #1976)
-const typedIds = (v) => (v || "").split(/[,\n]/).map((id) => id.trim()).filter(Boolean);
-
-// chosenIds: the models picked, with the ids still in the add box, which
-// a Save takes as if Enter had been pressed on them
-function chosenIds() {
-  const typed = typedIds(draft.typed);
-  return [...draft.chosen, ...typed.filter((id) => !draft.chosen.includes(id))].filter((id, i, all) => all.indexOf(id) === i);
-}
-
 // noneChosen: Select none kept, nothing picked or served (#1818)
-const noneChosen = () => !!draft.none && !chosenIds().length;
-// Picked only, none picked: Save is refused (yuancjun)
-const pickingNone = () => !!draft.picking && !chosenIds().length;
+const noneChosen = () => !!draft.none && !draft.chosen.length;
 // bestChosen: Best in family kept, with nothing picked
-const bestChosen = () => !!draft.best && !draft.none && !chosenIds().length;
+const bestChosen = () => !!draft.best && !draft.none && !draft.chosen.length;
 
 // servedIds: the picks; none after Select none; else the vendor's list's
-const servedIds = (p) => draft.chosen.length ? draft.chosen : draft.none || draft.picking ? [] : p.models.filter((m) => draft.best ? m.best : m.on).map((m) => m.id);
+const servedIds = (p) => draft.chosen.length ? draft.chosen : draft.none ? [] : p.models.filter((m) => m.on).map((m) => m.id);
 
-// modelsOpen: models let out to full height (#833). MCHIPS_MAX: .mchips' max-height
-let modelsOpen = false;
-// whether a provider's chips were last tall enough to fold, by its id
-const foldNeeded = {};
-// unpickedShown: the editor showing unpicked models under Picked only (yyddbds)
-let unpickedShown = null;
-// picksLeft: picks set aside, given back when Picked only is clicked again (yyddbds)
-let picksLeft = null;
-const MCHIPS_MAX = 240;
 // emptyModelsHint: an empty list's words; Azure's is its deployments (#1995)
 function emptyModelsHint(p) {
   if (p.retrieval) return "Only embedding and rerank models are listed. They need no pick: ask them on /v1/embeddings and /v1/rerank.";
-  if (p.preset !== "azure") return "The vendor's list is empty. Fetch models again, or type a model id.";
-  if (providers?.fetching && !p.fetched && !p.listError) return "Asking your resource for its deployments with this key…";
-  return "No deployments came back for this key. Fetch models again, or type a deployment's name as a model id.";
+  if (p.preset === "azure" && providers?.fetching && !p.fetched && !p.listError) return "Asking your resource for its deployments with this key…";
+  return "No models returned. Check the address and API key, then fetch again.";
 }
 function renderModels(p) {
+  const byID = new Map(p.models.map(m => [m.id, m]));
   // a chip's dot: how its model answered, when it has been asked
   const tested = (c, id) => {
     const got = modelTests[p.id];
@@ -10146,12 +10091,9 @@ function renderModels(p) {
   };
   // a chip's right-click tests that model alone (yonghe); off, saying why, where it can't be (ARNO)
   const noTest = modelTestWhy(p);
-  // the API a model is asked on (01huadalang), staged as Names, prices & levels stages it
   const apis = modelAPIs(p);
-  const apiNow = (id) => draft.modelPrefs?.[id]?.api ?? p.models.find((m) => m.id === id)?.api ?? "";
+  const apiNow = (id) => draft.modelPrefs?.[id]?.api ?? byID.get(id)?.api ?? "";
   // a model on none of the provider's APIs isn't offered and is dimmed (#2094)
-  // dashed: what the vendor's list serves (Best in family: m.best)
-  const dashed = () => p.models.filter((m) => !noAPI(m) && (!draft.best || m.best)).slice(0, 24).map((m) => m.id);
   const noAPI = (m) => {
     const set = draft.modelPrefs?.[m.id]?.api;
     if (set === undefined || !p.speaks?.length) return !!m.noAPI;
@@ -10159,7 +10101,7 @@ function renderModels(p) {
     return on.length > 0 && !on.some((a) => p.speaks.includes(a));
   };
   const pickAPI = (c, id) => {
-    const m = p.models.find((x) => x.id === id) || { id };
+    const m = byID.get(id) || { id };
     const auto = (m.auto || []).map(apiLabel).join(" · ");
     const opts = [{ v: "", name: "Auto", note: auto ? t("As its vendor's list says: {apis}", { apis: auto }) : "Each API the provider has, as it answers" },
       ...apis.map(([k, l, hint]) => ({ v: k, name: l, note: hint }))];
@@ -10174,10 +10116,10 @@ function renderModels(p) {
     }, "API this model is asked on", "model-api-menu");
   };
   // what a model makes, said by the user (shen-joe, #1399), staged as its API is
-  const kindNow = (id) => draft.modelPrefs?.[id]?.kind ?? p.models.find((m) => m.id === id)?.kind ?? "";
+  const kindNow = (id) => draft.modelPrefs?.[id]?.kind ?? byID.get(id)?.kind ?? "";
   const KIND_NAMES = { "": "Auto", image: "Image model", video: "Video model" };
   const pickKind = (c, id) => {
-    const m = p.models.find((x) => x.id === id) || { id };
+    const m = byID.get(id) || { id };
     const opts = [{ v: "", name: "Auto", note: "As its vendor's model list and its name say" },
       { v: "image", name: "Image model", note: "Draws at the provider's images API (/images/generations), listed under Image generation" },
       { v: "video", name: "Video model", note: "Makes videos at the provider's videos API (POST /videos, then GET /videos/<id>)" }];
@@ -10191,14 +10133,12 @@ function renderModels(p) {
       status(t(v === "video" ? "{model} makes videos once saved" : v === "image" ? "{model} draws images once saved" : "{model} makes what its vendor's list says once saved", { model: id }), "ok");
     }, "What this model makes", "model-kind-menu");
   };
-  // staged as Names, prices & levels' tick stages it (archsiono on X)
   const setImages = (id, m, v) => {
     const P = draft.modelPrefs = draft.modelPrefs || {}, x = P[id] = P[id] || {};
     delete x.ownImages;
     if (v === !!m.images) delete x.images; else x.images = v;
     if (!Object.keys(x).length) delete P[id];
     draw();
-    draft.onModelPrefs?.();
     status(t(v ? "{model} accepts images once saved" : "{model} doesn't accept images once saved", { model: id }), "ok");
   };
   const menu = (c, id) => {
@@ -10232,7 +10172,7 @@ function renderModels(p) {
         acts.push({ name: now ? t("Asked on {api}…", { api: apiLabel(now) }) : t("Asked on: Auto…"), icon: "M2.5 5h11M2.5 11h11M10.5 2.5 13.5 5l-3 2.5M5.5 8.5 2.5 11l3 2.5", tip: t("Pick the API this model is asked on"), run: () => pickAPI(c, id) });
       }
       if (!decidesModel(p, id)) {
-        const m = p.models.find((x) => x.id === id) || {}, x = draft.modelPrefs?.[id];
+        const m = byID.get(id) || {}, x = draft.modelPrefs?.[id];
         const on = x?.ownImages ? !!m.ownImages : x?.images ?? !!m.images;
         acts.push({ name: on ? "Turn off image input" : "Turn on image input", icon: "M2.5 3.5h11v9h-11zM2.5 10.5l3-3 2.5 2.5 2-2 3 3", tip: t("Whether agents are told {id} can see images", { id }), run: () => setImages(id, m, !on) });
       }
@@ -10258,60 +10198,18 @@ function renderModels(p) {
   };
   const box = el("div", "models");
   const chips = el("div", "mchips");
-  const names = el("div", "mnames");
-  names.dataset.provider = p.id;
-  const q = p.models.length > 24 ? input("", t("filter {n} models…", { n: p.models.length })) : null;
-  let showAll = false;
-  // the chips are held to a few lines, scrolled within, and let out to
-  // their full height and folded back (#833), while taller than those lines;
-  // kept open from one editor to the next till folded
-  const fold = el("button", "agent-more mchips-fold");
-  fold.dataset.unrolls = ""; // it goes down with the models it lets out
-  const foldLabel = el("span", "", "");
-  const foldChev = el("span", "chev");
-  foldChev.append(svg(CHEV, 10, 1.8));
-  fold.append(foldLabel, foldChev);
-  fold.onclick = (e) => { e.preventDefault(); modelsOpen = !modelsOpen; drawFold(); };
-  const drawFold = () => {
-    chips.classList.toggle("open", modelsOpen);
-    fold.setAttribute("aria-expanded", modelsOpen);
-    foldLabel.textContent = t(modelsOpen ? "Collapse the list" : "Expand the list");
-    fold.title = t(modelsOpen ? "Hold the models to a few lines again" : "Show every model at once, not in a small box to scroll");
-    // Held, the box is MCHIPS_LINES tall (app.css .mchips); open, it is as
-    // tall as its chips, which must be more than that to fold
-    const measure = () => {
-      if (!chips.isConnected) return;
-      const most = Math.min(MCHIPS_MAX, innerHeight * 0.4);
-      fold.hidden = !(foldNeeded[p.id] = chips.scrollHeight > (modelsOpen ? most : chips.clientHeight) + 1);
-    };
-    // put on the page in this same task: measured there, till then as the
-    // last one was, or a redraw (Fetch models again, indexyz) showed the
-    // fold a frame and the dialog, holding the press, moved by it
-    fold.hidden = !foldNeeded[p.id];
-    if (chips.isConnected) measure();
-    else queueMicrotask(() => chips.isConnected ? measure() : requestAnimationFrame(measure));
-  };
   const draw = () => {
     if (agentMenu && chips.contains(agentMenu.anchor)) closeAgentMenu();
-    if (draft.chosen.length) draft.picking = false;
+    const focused = chips.contains(document.activeElement) && document.activeElement.dataset.model;
     chips.replaceChildren();
-    const f = (q?.value || "").trim().toLowerCase();
-    let shown = 0, hidden = 0, unpicked = 0;
-    // Picked only, unfiltered: the picks alone (unpickedShown)
-    const picksOnly = draft.chosen.length && !f && unpickedShown !== p.id && !decideOnly(p);
-    // none picked: what the vendor's list serves is drawn as served (#614,
-    // #1818), none after Select none
-    const served = draft.chosen.length || draft.picking || decideOnly(p) || draft.none ? new Set() : new Set(dashed());
+    const selected = new Set(servedIds(p));
     // models that would read alike say what tells them apart (modelTells)
     const tells = modelTells(p.models);
-    // a filter is a search: what it doesn't match is left out
     for (const m of p.models) {
-      const on = draft.chosen.includes(m.id);
-      if (f && !m.id.toLowerCase().includes(f) && !(m.name || "").toLowerCase().includes(f) && !(m.default || "").toLowerCase().includes(f)) continue;
-      // past the first 80 only the picked are drawn, till the rest are asked for (#685)
-      if (picksOnly && !on) { unpicked++; continue; }
-      if (shown >= 80 && !f && !showAll && !on) { hidden++; continue; }
-      const c = el("button", "mchip pick" + (on ? " on" : served.has(m.id) ? " auto" : "") + (noAPI(m) ? " noapi" : ""));
+      const on = selected.has(m.id);
+      const c = el("button", "mchip pick" + (on ? " on" : "") + (noAPI(m) ? " noapi" : ""));
+      c.dataset.model = m.id;
+      c.setAttribute("aria-pressed", String(on));
       c.append(el("span", "", m.name && m.name !== m.id ? m.name : m.id));
       const tell = tellTag(tells.get(m.id));
       if (tell) c.append(tell);
@@ -10334,31 +10232,28 @@ function renderModels(p) {
       if (m.default) c.title = `${m.id} · ${m.default}`;
       else if (m.name && m.name !== m.id) c.title = m.id;
       if (free) c.title = (c.title || m.id) + " · " + freeWhy(m.free, m.zero);
-      if (noAPI(m)) c.title = (c.title || m.id) + "\n" + t("{p} has no URL for the API its list serves it on ({apis}), so agents aren't offered it. Add that URL, or set the API it is asked on in Names, prices & levels.", { p: p.name, apis: (apiNow(m.id) ? [apiNow(m.id)] : m.auto || []).map(apiLabel).join(" · ") });
-      if (served.has(m.id)) c.title = (c.title || m.id) + "\n" + t("Agents see it: none are picked, so the vendor's list is used") + "\n" + t("Click to pick just this model");
+      if (noAPI(m)) c.title = (c.title || m.id) + "\n" + t("No matching endpoint is configured for this model.");
 
       // an agent's own list can leave a pick out (Kylin_Cloud on X)
-      const by = (on || served.has(m.id)) ? hiders(m.id) : [];
+      const by = on ? hiders(m.id) : [];
       if (by.length) c.title = (c.title || m.id) + "\n" + t("Left out of {agents}'s model list, on the Agents page", { agents: by.join(", ") });
-      const kb = (on || served.has(m.id)) ? p.keptBy?.[m.id] || [] : [];
+      const kb = on ? p.keptBy?.[m.id] || [] : [];
       if (kb.length) c.title = (c.title || m.id) + "\n" + t("Kept out of agents' lists by {groups}, a routing group listed alone", { groups: kb.join(", ") });
       tested(c, m.id);
       menu(c, m.id);
-      // a click picks the model, a served one too: with none picked it
-      // becomes the only pick (#681). The last unpicked leaves none, not
-      // the vendor's list again (#1831, kchen0x)
       c.onclick = () => {
-        draft.chosen = on ? draft.chosen.filter((x) => x !== m.id) : [...draft.chosen, m.id];
+        if (on) selected.delete(m.id); else selected.add(m.id);
+        draft.chosen = [...selected];
         draft.none = true;
-        unpickedShown = p.id;
         draw();
       };
       chips.append(c);
-      shown++;
     }
     for (const id of draft.chosen) {
-      if (p.models.some((m) => m.id === id) || (f && !id.toLowerCase().includes(f))) continue;
+      if (byID.has(id)) continue;
       const c = el("button", "mchip on own");
+      c.dataset.model = id;
+      c.setAttribute("aria-pressed", "true");
       c.append(el("span", "", id));
       c.title = t("Added by hand");
       tested(c, id);
@@ -10366,21 +10261,8 @@ function renderModels(p) {
       c.onclick = () => { draft.chosen = draft.chosen.filter((x) => x !== id); draft.none = true; draw(); };
       chips.append(c);
     }
-    if (hidden || unpicked) chips.append(showRest(hidden || unpicked, () => { if (unpicked) unpickedShown = p.id; else showAll = true; draw(); }));
     if (!p.models.length && !draft.chosen.length) chips.append(el("span", "hint", t(emptyModelsHint(p))));
-    // the list is of models agents chat with: image, embedding and speech
-    // models are left out of it, and an image model is set in Settings
-    else if (f && !chips.children.length) chips.append(el("span", "hint", t("No model here matches “{q}”. Image, embedding and speech models aren't listed, as agents can't chat with them: pick an image model in Settings → Images.", { q: q.value.trim() })));
-    drawNames();
-    drawFold();
-    drawWorkOn();
-    drawServes();
-    why.textContent = decideOnly(p) ? t("Agents never see them: a routing group picks one as its classifier.")
-      : !draft.chosen.length && draft.picking ? t("Pick a model first.")
-      : !draft.chosen.length && draft.none ? t("None selected: no agent or routing group uses its models. Its balance and usage still show. Click a model to pick it.")
-      : bestChosen() ? t("Best in family: agents see the newest model of each family it lists (dashed), up to {n}. A newer one it lists later takes the old one's place.", { n: 24 })
-
-      : t(draft.chosen.length ? "Agents see the models picked." : "Vendor's list: agents see up to {n} of its models (dashed), and those it lists later. Click a model to pick just it.", { n: 24 });
+    if (focused) chips.querySelector(`[data-model="${CSS.escape(focused)}"]`)?.focus(NO_SCROLL);
     drawHiders();
   };
   // agents whose own list (the Agents page) leaves a model out
@@ -10397,480 +10279,14 @@ function renderModels(p) {
     for (const [agent, l] of lines.slice(0, 4)) hid.append(el("div", "", t("{agent}'s model list leaves out {models}: shown again from there, on the Agents page.", { agent, models: few(l) })));
     for (const [group, l] of kept.slice(0, 4)) hid.append(el("div", "", t("The routing group {group} is listed alone, so agents don't see {models}: change its Model lists on the Routing page.", { group, models: few(l) })));
   };
-  // the names and reasoning levels of the models agents see, and whether
-  // they see images: staged in draft.modelPrefs and made with the editor's
-  // Save, as the rest of it is, Cancel dropping them. Each tick used to be
-  // saved on its own, every one rewriting the agents' files, so picking a
-  // model's levels lagged a click behind (ARNO on Discord).
-  const drawNames = () => {
-    // drawn again, the list stays where it was scrolled to, and as tall
-    // while its rows go back in: a row measured on the way (its API's
-    // slider) lays the editor out with the list empty, and WebKit pulls
-    // the editor's scroll up to fit, the button just clicked moving away
-    const top = names.scrollTop, tall = names.offsetHeight;
-    names.replaceChildren();
-    names.hidden = naming !== p.id;
-    if (names.hidden) return;
-    names.style.minHeight = tall + "px";
-    // its own quiet title and a Fold where it opened (Hu9956, #868: the
-    // only way to close it was the button under the list, out of sight
-    // once it was open, and the editor read as one long run of settings)
-    const head = el("div", "mnhead");
-    const fold = el("button", "text action", t("Fold"));
-    fold.title = t("Fold Names, prices & levels");
-    fold.onclick = (e) => {
-      e.stopPropagation();
-      naming = null;
-      rename.classList.remove("on");
-      drawNames();
-      rename.focus(NO_SCROLL);
-    };
-    head.append(el("b", "", t("Names, prices & levels")), fold);
-    names.append(head);
-    const ids = servedIds(p);
-    if (!ids.length) { names.append(el("span", "hint", t("Pick a model first."))); return; }
-    const prefs = draft.modelPrefs = draft.modelPrefs || {};
-    draft.onModelPrefs = drawNames;
-    // how the agents' lists will call them (#868), and that the setting is
-    // every provider's, on Settings (joe on Discord)
-    const sfx = el("div", "msuffix suffix-said");
-    const sfxSaid = el("span", "hint");
-    const first = p.models.find((x) => x.id === ids[0]) || { id: ids[0], name: ids[0] };
-    const sayLabel = (mode) => {
-      const name = prefs[first.id]?.name ?? (first.default ? first.name : "");
-      const base = name || first.default || first.name || first.id;
-      let label = suffixed(base, p.name || p.id, !!name, mode);
-      // a remote uni-switch's model, named there with its provider after it,
-      // is that name alone when none is put after it here (ARNO on Discord)
-      if (!name && first.plain && label === base) label = first.plain;
-      sfxSaid.textContent = t("Agents’ lists show “{label}”", { label });
-    };
-    sayLabel();
-    sfx.dataset.mode = suffixMode();
-    sfx.drawnAgain = sayLabel;
-    const where = el("button", "text action", t("Change in Settings"));
-    where.type = "button";
-    where.hidden = gatewayMode; // Settings has no such row then
-    where.onclick = (e) => openSettingsAt(e, "general", $("#plainNamesSegs").closest(".row"));
-    sfx.append(sfxSaid, el("span", "where", t("“Provider in model names” is one setting for every provider")), where);
-    sfx.append(noNamesLine("span", "said"));
-    names.append(sfx);
-    // the APIs a model can be asked on alone: those of a key's provider
-    // it has a URL for, when it has more than one (01huadalang on Discord:
-    // 一个 api 里有很多模型但是不同协议)
-    const apis = modelAPIs(p);
-    for (const id of ids) {
-      const m = p.models.find((x) => x.id === id) || { id, name: id };
-      const own = m.default || m.name || m.id;
-      // what is staged for it, and what it is saved as
-      const pref = () => prefs[id] = prefs[id] || {};
-      const savedName = m.default ? m.name : "";
-      const levels = m.efforts || [];
-      const savedKept = m.kept?.length || m.given ? m.kept || [] : levels;
-      const nameNow = () => prefs[id]?.name ?? savedName;
-      // none of its levels kept: it is sent no reasoning field at all
-      // (yuexian7 on Discord: a model models.dev says reasons answered
-      // reasoning_effort with 422, and worked without it)
-      const noneNow = () => prefs[id]?.reasonless ?? !!m.reasonless;
-      const keptNow = () => noneNow() ? [] : prefs[id]?.efforts ? (prefs[id].efforts.length || m.given ? prefs[id].efforts : levels) : savedKept;
-      const imagesNow = () => prefs[id]?.ownImages ? !!m.ownImages : prefs[id]?.images ?? !!m.images;
-      const row = el("div", "mname");
-      const name = input(nameNow(), own);
-      name.title = t("The name agents and uni-switch show for {id}; empty for its own", { id: m.id });
-      name.onchange = () => {
-        const v = name.value.trim();
-        if (v === savedName) delete pref().name; else pref().name = v;
-        drawReset();
-      };
-      name.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") name.blur(); else if (e.key === "Escape") { name.value = nameNow(); name.blur(); } };
-      const who = el("div", "mwho");
-      // its own id, the one its provider is asked for, even once it is
-      // listed by another here (axelburks on Discord: the box after the
-      // name showed the Listed as id, and the model's own was gone)
-      who.append(name, el("code", "", m.vendor || m.id));
-      row.append(who);
-      // the model of other providers' it is, for the routing groups uni-switch
-      // finds, when its id is one no rule matches up with theirs
-      // (Volcengine's deepseek-v4-1-flash-260910 and others'
-      // deepseek-v4.1-flash, #583); empty merges it by its own id, which
-      // the box shows as it is merged
-      const sameNow = () => prefs[id]?.same ?? m.same ?? "";
-      const sameBox = el("label", "msame");
-      const same = input(sameNow(), m.merge || m.id);
-      same.title = t("The model other providers serve that {id} is the same as: the routing groups uni-switch finds put them together, and what no list gives for {id} is that model's: its window, reply limit, reasoning levels, images and list price. Empty: by its own id", { id: m.id });
-      same.spellcheck = false;
-      same.onchange = () => {
-        const v = same.value.trim();
-        if (v === (m.same || "")) delete pref().same; else pref().same = v;
-        drawReset();
-      };
-      same.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") same.blur(); else if (e.key === "Escape") { same.value = sameNow(); same.blur(); } };
-      sameBox.append(el("span", "", t("Same as")), same);
-      row.append(sameBox);
-      // the id it is listed by here, asked for by its own (zeewell on X)
-      const savedID = m.vendor ? m.id : "";
-      const idNow = () => prefs[id]?.id ?? savedID;
-      let idInput = null;
-      if (m.ids) {
-        const idBox = el("label", "msame mlocal");
-        idInput = input(idNow(), m.vendor || m.id);
-        idInput.title = t("The id uni-switch lists {id} by at this provider: agents, routing groups, the groups uni-switch finds, gateway keys and Usage all use it, and the provider is still asked for {own}. Empty: its own id", { id: m.id, own: m.vendor || m.id });
-        idInput.spellcheck = false;
-        idInput.onchange = () => {
-          const v = idInput.value.trim();
-          if (v === savedID) delete pref().id; else pref().id = v;
-          drawReset();
-        };
-        idInput.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") idInput.blur(); else if (e.key === "Escape") { idInput.value = idNow(); idInput.blur(); } };
-        idBox.append(el("span", "", t("Listed as")), idInput);
-        row.append(idBox);
-      }
-      // its cost, $ / 1M tokens, as Usage counts it (#819); empty: the
-      // list's. 1h cache write: Claude's, empty 2× input (PAMI)
-      const parts = [["input", "Input"], ["output", "Output"], ["cache_read", "Cache read"], ["cache_write", "Cache write"], ["cache_write_1h", "Cache write 1h"]];
-      const tierParts = parts.slice(0, 4);
-      const priceNow = () => prefs[id]?.ownPrice ? null : prefs[id]?.price ?? m.price ?? null;
-      const shown = (n) => String(Math.round(n * 1e6) / 1e6);
-      const listTier = m.list?.tiers?.[0];
-      const priceBox = el("div", "mprice");
-      // a Remote uni-switch's model is listed at what that uni-switch counts it at
-      priceBox.title = t("What {id} costs, in US dollars per million tokens, as the Usage page counts it; empty: its list price, shown greyed. A price set here isn't multiplied by the provider's price rate", { id: m.id });
-      if (m.list?.peak == "ollama") priceBox.title += "\n" + t("Off-peak price, the list's or one set here: the Usage page doubles it from 12:00 to 18:00 UTC, Monday to Friday");
-      else if (m.list?.peak) priceBox.title += "\n" + t("Off-peak price, the list's or one set here: the Usage page doubles it from 01:00 to 04:00 and 06:00 to 10:00 UTC, Monday to Friday{x}", { x: m.list.peak == "deepseek" ? t(", except on Chinese public holidays") : "" });
-      priceBox.append(el("span", "", t("Price, $ / 1M tokens")));
-      const typed = draft.priceTyped?.[id];
-      const cell = (value, placeholder, k, label) => {
-        const i = input(value, placeholder);
-        i.defaultValue = i.value;
-        i.inputMode = "decimal";
-        i.dataset.part = k;
-        i.setAttribute("aria-label", label);
-        blurOnEnter(i);
-        i.onchange = () => takePrice();
-        return i;
-      };
-      const oneHour = (pr) => pr ? pr.cache_write_1h || 2 * pr.input : 0;
-      const cells = parts.map(([k, l], n) => {
-        const box = el("label", "mpart");
-        const pr = priceNow();
-        const value = typed ? typed[n] : !pr ? "" : k === "cache_write_1h" ? pr.cache_write_1h ? shown(pr.cache_write_1h) : "" : shown(pr[k]);
-        const placeholder = !m.list ? "" : k === "cache_write_1h" ? shown(oneHour(m.list)) : shown(m.list[k]);
-        const i = cell(value, placeholder, k, t(l));
-        if (k === "cache_write_1h") {
-          box.title = t("A cache write kept for an hour, as Anthropic bills it; empty: 2× input");
-          box.hidden = !/claude/i.test(m.id) && !m.list?.cache_write_1h && !pr?.cache_write_1h && !(typed && typed[n]);
-        }
-        box.append(el("span", "", t(l)), i);
-        priceBox.append(box);
-        return i;
-      });
-      // the long-context price, a quiet row of its own: shown where there is
-      // one, else behind a link
-      const tierRow = el("div", "mtier");
-      tierRow.title = t("What the whole request costs when its input — cached tokens and cache writes included — is over this many tokens, as OpenAI bills gpt-6-astra over 272K; empty: the list's");
-      const tierNow = () => priceNow()?.tiers?.[0];
-      const above = cell(typed ? typed[parts.length] : tierNow() ? tokenSize(tierNow().above) : "", listTier ? tokenSize(listTier.above) : "272K", "above", t("Over input tokens"));
-      above.classList.add("mabove");
-      const overBox = el("label", "mpart");
-      overBox.append(el("span", "", t("Long-context price, over")), above);
-      tierRow.append(overBox);
-      const tierCells = tierParts.map(([k, l], n) => {
-        const box = el("label", "mpart");
-        const i = cell(typed ? typed[parts.length + 1 + n] : tierNow() ? shown(tierNow()[k]) : "", listTier ? shown(listTier[k]) : "", "tier_" + k, t("Long-context price") + " · " + t(l));
-        box.append(el("span", "", t(l)), i);
-        tierRow.append(box);
-        return i;
-      });
-      const moreTier = el("button", "text action mtier-add", t("Long-context price"));
-      moreTier.title = tierRow.title;
-      let tierOpen = false;
-      moreTier.onclick = (e) => { e.preventDefault(); tierOpen = true; drawTier(); above.focus(NO_SCROLL); };
-      const drawTier = () => {
-        tierRow.hidden = !tierOpen && !tierNow() && !listTier;
-        moreTier.hidden = !tierRow.hidden;
-      };
-      priceBox.append(moreTier, tierRow);
-      drawTier();
-      const showPrice = () => {
-        const pr = priceNow();
-        cells.forEach((c, i) => { const k = parts[i][0]; c.value = !pr ? "" : k === "cache_write_1h" ? pr.cache_write_1h ? shown(pr.cache_write_1h) : "" : shown(pr[k]); });
-        const tr = tierNow();
-        above.value = tr ? tokenSize(tr.above) : "";
-        tierCells.forEach((c, i) => { c.value = tr ? shown(tr[tierParts[i][0]]) : ""; });
-        drawTier();
-      };
-      const takePrice = () => {
-        const v = cells.map((c) => c.value.trim());
-        const tv = [above, ...tierCells].map((c) => c.value.trim());
-        const x = pref();
-        delete x.price; delete x.ownPrice;
-        if (draft.priceTyped) delete draft.priceTyped[id];
-        if (v.every((s) => s === "") && tv.every((s) => s === "")) {
-          if (m.price) x.ownPrice = true;
-          drawReset();
-          return;
-        }
-        const bad = (msg) => { status(msg, "err"); showPrice(); drawReset(); };
-        const price = {};
-        for (const [i, [k]] of tierParts.entries()) {
-          const n = v[i] === "" ? m.list?.[k] ?? (k.startsWith("cache") ? 0 : NaN) : decimalOf(v[i]);
-          // a model with no list price is given its input and output one
-          // box at a time: what is typed stays, waiting for the other, and
-          // the Save asks for it (PAMI on Discord: each box typed was
-          // emptied again, so a price could never be set)
-          if (Number.isNaN(n) && v[i] === "" && v.every((s) => s === "" || decimalOf(s) >= 0)) {
-            (draft.priceTyped = draft.priceTyped || {})[id] = [...v, ...tv];
-            status(t("{id} has no list price: give its input and output prices", { id: m.id }), "warn");
-            drawReset();
-            return;
-          }
-          if (!Number.isFinite(n) || n < 0) return bad(Number.isNaN(n) && v[i] === "" ? t("{id} has no list price: give its input and output prices", { id: m.id }) : t("A price is a number of dollars, 0 or more"));
-          price[k] = n;
-        }
-        if (v[4] !== "") {
-          const n = decimalOf(v[4]);
-          if (!(n >= 0)) return bad(t("A price is a number of dollars, 0 or more"));
-          if (n > 0) price.cache_write_1h = n;
-        }
-        // the long-context price: its parts typed, else the list's, else the
-        // price's own; none typed, the list's as it is
-        const from = tierNow() || listTier;
-        if (tv.some((s) => s !== "")) {
-          const size = tv[0] === "" ? from?.above : tokensTyped(tv[0]);
-          if (!(size > 0)) return bad(t("A long-context price starts over a number of input tokens, like 272K"));
-          const tier = { above: size };
-          for (const [i, [k]] of tierParts.entries()) {
-            const n = tv[i + 1] === "" ? from?.[k] ?? price[k] : decimalOf(tv[i + 1]);
-            if (!(n >= 0)) return bad(t("A price is a number of dollars, 0 or more"));
-            tier[k] = n;
-          }
-          price.tiers = [tier, ...((priceNow() || m.list)?.tiers || []).slice(1).filter((x) => x.above > size)];
-        } else if (m.list?.tiers?.length) price.tiers = m.list.tiers;
-        if (!m.price || !samePrice(m.price, price)) x.price = price;
-        showPrice();
-        drawReset();
-      };
-      row.append(priceBox);
-      const [img, imgCb] = tick(t("Accepts images"), imagesNow());
-      img.title = t("Whether agents are told {id} can see images", { id: m.id });
-      imgCb.onchange = () => {
-        const x = pref();
-        delete x.ownImages;
-        if (imgCb.checked === !!m.images) delete x.images;
-        else x.images = imgCb.checked;
-        drawReset();
-      };
-      row.append(img);
-      const apiNow = () => prefs[id]?.api ?? m.api ?? "";
-      let apiSeg = null;
-      if (apis.length || m.api) {
-        const items = [["", t("Auto")], ...apis.map(([k, l]) => [k, l])];
-        if (m.api && !items.some(([k]) => k === m.api)) items.push([m.api, (PROTOS.find(([k]) => k === m.api) || [])[1] || m.api]);
-        apiSeg = segs(items, apiNow(), (v) => {
-          if (v === (m.api || "")) delete pref().api; else pref().api = v;
-          drawReset();
-        });
-        apiSeg.classList.add("mapi");
-        apiSeg.title = t("The API {id} is asked on. Auto: as the vendor's list says, else each URL the provider has; pick one when the vendor serves it on that one only", { id: m.id });
-        for (const [i, b] of [...apiSeg.querySelectorAll(".opt")].entries()) {
-          b.dataset.api = items[i][0];
-          if (items[i][0]) b.title = t((PROTOS.find(([k]) => k === items[i][0]) || [])[2] || "");
-        }
-        row.append(apiSeg);
-      }
-      // a model whose levels aren't known (m.given) can be given any
-      // of them, and none again;
-      // one whose levels are known can keep none of them: it is then
-      // sent no reasoning field, in a routing group too
-      const boxes = [];
-      const noneSaid = el("span", "hint mnone", t("No reasoning field sent"));
-      noneSaid.title = t("None ticked: uni-switch sends {id} no reasoning field, whatever effort the agent asks, as for a model that doesn't reason", { id: m.id });
-      const drawNone = () => { noneSaid.hidden = !noneNow(); };
-      if (levels.length > 1 || levels.length && !m.given) {
-        const lv = el("div", "mlevels");
-        lv.title = t(m.given ? "Its reasoning levels aren't known: tick the ones it takes" : "Reasoning levels agents are offered; none ticked: it is sent no reasoning field");
-        for (const l of levels) {
-          const [tk, cb] = tick(t(l), keptNow().includes(l));
-          cb.onchange = () => {
-            const kept = keptNow();
-            const next = levels.filter((x) => x === l ? cb.checked : kept.includes(x));
-            if (!next.length && !m.given) {
-              // none kept: no reasoning field
-              delete pref().efforts;
-              if (m.reasonless) delete pref().reasonless; else pref().reasonless = true;
-              drawNone();
-              drawReset();
-              return;
-            }
-            if (m.reasonless) pref().reasonless = false; else delete pref().reasonless;
-            const all = next.length === levels.length && !m.given;
-            if (all ? !m.kept?.length : next.join() === savedKept.join()) delete pref().efforts;
-            else pref().efforts = all ? [] : next;
-            drawNone();
-            drawReset();
-          };
-          boxes.push([l, cb]);
-          lv.append(tk);
-        }
-        lv.append(noneSaid);
-        drawNone();
-        row.append(lv);
-      }
-      // what the Save will make of it differs from what it is: said beside
-      // it, so a change not yet saved isn't taken for one made
-      const unsaved = el("span", "hint munsaved", t("unsaved"));
-      unsaved.title = t("Made when the provider is saved; Cancel drops it");
-      const reset = el("button", "text action", t("Restore default"));
-      reset.title = t("Its own name, every reasoning level it has, whether it sees images, the API it is asked on, the model it is the same as, its own id, and its list price");
-      reset.onclick = () => {
-        prefs[id] = {};
-        if (draft.priceTyped) delete draft.priceTyped[id];
-        if (m.default) prefs[id].name = "";
-        if (m.kept?.length) prefs[id].efforts = [];
-        if (m.reasonless) prefs[id].reasonless = false;
-        if (m.imageSet) prefs[id].ownImages = true;
-        name.value = nameNow();
-        imgCb.checked = imagesNow();
-        for (const [l, cb] of boxes) cb.checked = keptNow().includes(l);
-        drawNone();
-        if (m.api) prefs[id].api = "";
-        if (m.same) prefs[id].same = "";
-        same.value = sameNow();
-        if (savedID) prefs[id].id = "";
-        if (idInput) idInput.value = idNow();
-        if (m.price) prefs[id].ownPrice = true;
-        showPrice();
-        if (apiSeg) { for (const b of apiSeg.querySelectorAll(".opt")) b.classList.toggle("on", b.dataset.api === apiNow()); slide(apiSeg, "api"); }
-        drawReset();
-      };
-      const drawReset = () => {
-        const x = prefs[id];
-        if (x && !Object.keys(x).length) delete prefs[id];
-        unsaved.hidden = !prefs[id] && !draft.priceTyped?.[id];
-        // staged back to its own already, there is nothing to restore
-        const images = prefs[id]?.ownImages ? false : prefs[id]?.images !== undefined ? prefs[id].images !== !!m.ownImages : !!m.imageSet;
-        const custom = nameNow() !== "" || noneNow() || (prefs[id]?.efforts ? prefs[id].efforts.length > 0 : !!m.kept?.length) || images || apiNow() !== "" || sameNow() !== "" || idNow() !== "" || priceNow() !== null || !!draft.priceTyped?.[id];
-        reset.hidden = !custom;
-      };
-      row.append(unsaved, reset);
-      drawReset();
-      names.append(row);
-    }
-    names.style.minHeight = "";
-    names.scrollTop = top;
-  };
-  // what the provider serves, in words (#1831, #2068): the vendor's list,
-  // the picks, the newest of each family, or Usage only
-  const serves = el("div", "segs mserves");
-  const servesOpts = [["list", "Vendor's list", "Serve the vendor's list, up to {n} of it (dashed), models it lists later too"], ["picked", "Picked only", "Serve only the models picked"], ["best", "Best in family", "Best in family: agents see the newest model of each family it lists (dashed), up to {n}. A newer one it lists later takes the old one's place."], ["none", "Usage only", "Route nothing to it: no agent or routing group uses its models, and those it lists later aren't added. Its balance and usage still show."]].map(([v, name, tip]) => {
-    const b = el("button", "opt", t(name));
-    b.dataset.serves = v;
-    b.title = t(tip, { n: 24 });
-    b.onclick = () => {
-      if (v !== "picked" && draft.chosen.length) picksLeft = { id: p.id, picks: [...draft.chosen] };
-      if (v !== "picked") { draft.chosen = []; draft.typed = ""; draft.none = v === "none"; draft.best = v === "best"; draft.picking = false; }
-      else {
-        if (!draft.chosen.length && picksLeft?.id === p.id) { draft.chosen = picksLeft.picks; draft.none = true; }
-        // none picked: it picks none, not the first 24 (yuancjun)
-        draft.picking = !draft.chosen.length;
-        unpickedShown = null; draft.best = false;
-      }
-      draw();
-    };
-    serves.append(b);
-    return b;
-  });
-  const servesMode = () => draft.chosen.length || draft.picking ? "picked" : draft.none ? "none" : draft.best ? "best" : "list";
-  const drawServes = () => {
-    const now = servesMode();
-    for (const b of servesOpts) { b.classList.toggle("on", b.dataset.serves === now); b.setAttribute("aria-pressed", b.dataset.serves === now); }
-    if (serves.isConnected) slide(serves, "serves");
-  };
-  // every model at once (those the filter shows, when there is one), or none
-  const bulk = el("div", "mbulk");
-  const allOn = el("button", "text action", t("Select all"));
-  allOn.title = t("Pick every model listed that this provider can serve (those the filter shows)");
-  allOn.onclick = () => {
-    const f = (q?.value || "").trim().toLowerCase();
-    const ids = p.models.filter((m) => !noAPI(m)).filter((m) => !f || m.id.toLowerCase().includes(f) || (m.name || "").toLowerCase().includes(f) || (m.default || "").toLowerCase().includes(f)).map((m) => m.id);
-    draft.chosen = [...draft.chosen, ...ids.filter((id) => !draft.chosen.includes(id))];
-    draft.none = true;
-    draw();
-  };
-  const allOff = el("button", "text action", t("Select none"));
-  allOff.title = t("Unpick every model");
-  allOff.onclick = () => { draft.chosen = []; draft.none = true; draft.picking = false; draw(); };
-  bulk.append(allOn, allOff);
-  // just the free ones (Discord: 是否可以支持只选择免费模型), offered only
-  // when the list has both free and paid models: with none free it would
-  // pick nothing, with all free it is Select all
-  const isFree = (m) => m.free || m.zero || namedFree(m.id, m.name);
-  if (p.models.some(isFree) && !p.models.every(isFree)) {
-    const freeOn = el("button", "text action", t("Free only"));
-    freeOn.title = t("Pick only the free models (those the filter shows), unpicking the others");
-    freeOn.onclick = () => {
-      const f = (q?.value || "").trim().toLowerCase();
-      draft.chosen = p.models.filter((m) => isFree(m) && !noAPI(m) && (!f || m.id.toLowerCase().includes(f) || (m.name || "").toLowerCase().includes(f) || (m.default || "").toLowerCase().includes(f))).map((m) => m.id);
-      draft.none = true;
-      draw();
-    };
-    bulk.append(freeOn);
-  }
-  // the picks that answered Test models (H20 on Discord: 测试完很多不可用，
-  // 只能一个个取消): those whose last test failed are unpicked, the rest
-  // stay, an untested one too, as nothing says it doesn't work. Offered
-  // once a test has answered; with none picked, the served list it tested
-  // stands in for the picks
-  const workOn = el("button", "text action works-only", t("Working only"));
-  const failedPicks = () => {
-    const got = modelTests[p.id] || {};
-    const ids = servedIds(p);
-    return [ids, ids.filter((id) => got[id] && !got[id].ok)];
-  };
-  workOn.onclick = () => {
-    const [ids, bad] = failedPicks();
-    if (!bad.length) return;
-    draft.chosen = ids.filter((id) => !bad.includes(id));
-    draft.none = true;
-    draw();
-    status(t(bad.length === 1 ? "Unpicked 1 model that didn't answer" : "Unpicked {n} models that didn't answer", { n: bad.length }), "ok");
-  };
-  const drawWorkOn = () => {
-    // in the row only once a test has answered, not there hidden till then
-    if (!Object.values(modelTests[p.id] || {}).some((x) => x)) { workOn.remove(); return; }
-    if (!workOn.isConnected) bulk.append(workOn);
-    const bad = failedPicks()[1].length;
-    workOn.disabled = !bad;
-    workOn.title = bad ? t("Unpick the models whose last test failed; those that answered, and those not tested, stay picked")
-      : t("Every picked model that was tested answered");
-  };
-  if (!decideOnly(p)) { box.append(serves); queueMicrotask(drawServes); }
-  if (q || p.models.length > 1) {
-    if (q) { q.oninput = draw; bulk.prepend(q); }
-    box.append(bulk);
-  }
-  box.append(chips, fold, names);
+  box.append(chips);
   const foot = el("div", "mfoot");
-  // a model the vendor's list leaves out is added by its id (Tom on X asked
-  // for this, not seeing the box alone was for it): typed, then Enter or Add
-  const add = input(draft.typed || "", t("add a model id…"));
-  const addOne = el("button", "text action", t("Add model"));
-  addOne.title = t("Add a model the list doesn't have, by its id (several: comma separated)");
-  addOne.disabled = !add.value.trim();
-  const take = () => { if (!add.value.trim()) return; draft.chosen = chosenIds(); draft.typed = add.value = ""; addOne.disabled = true; draw(); };
-  addOne.onclick = take;
-  add.oninput = () => { draft.typed = add.value; addOne.disabled = !add.value.trim(); };
-  add.onkeydown = (e) => {
-    e.stopPropagation();
-    if (e.key === "Enter") take();
-    else if (e.key === "Escape") cancelEdit();
-  };
   // named as the add form's, there before the Save (耍赖天都爱: 模型拉取一
   // 次就没有这个按钮了 — a relay key moved to another group serves another
   // list), "again" once fetched. Asked with the key typed (asTyped), merged
   // as Refetch merges: picks the new list lacks go, ids added by hand stay
   const refresh = el("button", "text action fetch-models", t(p.fetched ? "Fetch models again" : "Fetch models"));
-  refresh.title = t("Ask the vendor for its model list with the key typed here, and again after the key moves to another group: picks it no longer lists are dropped, ids added by hand stay");
+  refresh.title = t("Fetch models");
   refresh.onclick = async () => {
     refresh.classList.add("busy");
     try {
@@ -10914,17 +10330,8 @@ function renderModels(p) {
     } catch (e) { delete got[id]; testErr(e); }
     draw();
   };
-  const rename = el("button", "text action" + (naming === p.id ? " on" : ""), t("Names, prices & levels"));
-  rename.title = t("Rename the models agents see, set what each costs at this provider, or offer fewer of their reasoning levels");
-  rename.onclick = () => { naming = naming === p.id ? null : p.id; rename.classList.toggle("on", naming === p.id); drawNames(); };
-  foot.append(add, addOne, refresh);
   if (noTest) { testAll.disabled = true; testAll.title = testAll.dataset.tip = noTest; }
-  foot.append(testAll);
-  foot.append(rename);
-  // a plugin's list that failed is its defaults, not the vendor's
-  if (p.fetched && !p.listError) foot.append(el("span", "hint", t("vendor list · {when}", { when: ago(p.fetched) })));
-  // a signed-in account's list, until the vendor gives one, is uni-switch's own
-  else if (p.models.length) foot.append(el("span", "hint", t(p.account ? "uni-switch's list · Fetch models asks the vendor" : decideOnly(p) ? "Jev's names · Fetch models asks the vendor" : "from models.dev · Fetch models asks the vendor")));
+  foot.append(refresh, testAll);
   if (p.fetched && !p.account) {
     // the fetched list stands in for the picks when none are made
     const forget = el("button", "text action", t("Forget"));
@@ -10937,12 +10344,15 @@ function renderModels(p) {
     foot.append(forget);
   }
   box.append(foot);
+  // a plugin's list that failed is its defaults, not the vendor's
+  if (p.fetched && !p.listError) box.append(el("span", "hint", t("vendor list · {when}", { when: ago(p.fetched) })));
+  // a signed-in account's list, until the vendor gives one, is uni-switch's own
+  else if (p.models.length) box.append(el("span", "hint", t(p.account ? "uni-switch's list · Fetch models asks the vendor" : decideOnly(p) ? "Jev's names · Fetch models asks the vendor" : "from models.dev · Fetch models asks the vendor")));
   // a plugin whose list failed shows its defaults (Cursor's Auto alone):
   // why, rather than a short list that looks like the account's
   if (p.listError) { const error=el("div","hint model-hint warn list-error");connectionFailure(error,p.listError);box.append(error); }
-  const why = el("div", "hint");
   const hid = el("div", "hint model-hint agent-hides");
-  box.append(why, hid);
+  box.append(hid);
   draw();
   return box;
 }
@@ -13354,11 +12764,11 @@ function renderKeyAccounts(p) {
     if (k.on) dot.append(svg(CHECK, 10, 2.2));
     dot.title = k.on ? t("Stop using this key") : t("Use this key too");
     dot.onclick = () => accountAction("keys/" + (k.on ? "off" : "on"), { id: p.id, ref: k.id });
-    const name = el("button", "n rename" + (k.name ? "" : " mono"), k.name || k.masked);
+    const name = el("button", "n rename", k.name || t("Group {n}", {n: p.keyList.indexOf(k) + 1}));
     name.title = t("Rename");
     name.onclick = () => renameIn(name, k.name || "", t("Group name, e.g. Premium"), (n) => accountAction("keys/rename", { id: p.id, ref: k.id, name: n, keyGroups: true }));
     row.append(dot, name);
-    if (k.name) row.append(el("span", "plan mono", k.masked));
+    row.append(el("span", "plan mono", k.masked));
     // a key rotated at the vendor (#1869): its new value pasted in place
     const edit = el("button", "key-edit");
     edit.title = t("Paste a new value for this key; its name, place and settings stay");
@@ -16997,7 +16407,6 @@ function suffixMode(s = state.settings || {}) { return s.plainNames ? "off" : s.
 function suffixSegs(drawn) {
   const mode = suffixMode();
   const seg = segs([["off", t("Off")], ["own", t("Not on names I set")], ["on", t("On")]], mode, (v) =>
-    // every place that says it follows (Names, prices & levels behind Settings)
     writingPrefs(api("settings/plain-names", { mode: v })).then((ns) => { prefs = state.settings = ns; seg.dataset.mode = v; renderSettings(); drawn?.(v); redrawSuffix(); })
       .catch((e) => { statusTErr(e); renderSettings(); drawn?.(suffixMode()); }));
   seg.classList.add("suffix-segs");
@@ -17040,15 +16449,13 @@ function sayNoNamesInSettings() {
 // redrawSuffix draws each suffix choice in the page again when the
 // settings that came in say another mode than it was drawn with: a page
 // drawn before the state's first read (Routing's groups can come back
-// first) showed the default, On (#1433). A line that only says what the
-// lists show (.suffix-said, a provider's Names, prices & levels) is said again.
+// first) showed the default, On (#1433).
 function redrawSuffix() {
   const mode = suffixMode();
-  for (const seg of document.querySelectorAll(".suffix-segs, .suffix-said")) {
+  for (const seg of document.querySelectorAll(".suffix-segs")) {
     if (seg.dataset.mode === mode) continue;
     const drawn = seg.drawnAgain;
-    if (seg.matches(".suffix-said")) seg.dataset.mode = mode;
-    else seg.replaceWith(suffixSegs(drawn));
+    seg.replaceWith(suffixSegs(drawn));
     drawn?.(mode);
   }
 }
@@ -17871,8 +17278,7 @@ function renderImages(s, keep) {
   // where it is marked, by the editor's own words (nexnull on Discord)
   const notMarked = s.visionNotMarked || [];
   if (v !== "off") who.append(...libWay("uni-switch-vision", t("Give agents uni-switch Image Recognition…"), "vision-mcp-lib"));
-  if (notMarked.length && v !== "off") who.append(el("div", "sub vision-not-marked", t("Models of {providers} aren’t listed until marked in their provider’s {names} › {images}",
-    { providers: notMarked.join(", "), names: t("Names, prices & levels"), images: t("Accepts images") })));
+  if (notMarked.length && v !== "off") who.append(el("div", "sub vision-not-marked", t("To enable image input for a model from {providers}, right-click it in the provider’s model list.", { providers: notMarked.join(", ") })));
   b.onclick = (ev) => openPicker({ id: "", name: "", fields: [] }, { key: "vision", label: "model", value: v, options: [
     { value: "", label: t("Automatic"), note: s.visionAuto ? named(s.visionAuto) : t("no model that sees"), reset: true },
     { value: "off", label: t("Off"), note: t("images turned away"), reset: true },

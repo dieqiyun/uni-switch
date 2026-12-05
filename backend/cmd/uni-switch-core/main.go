@@ -12,6 +12,7 @@ import (
 	"github.com/dieqiyun/uni-switch/backend/internal/appdir"
 	"github.com/dieqiyun/uni-switch/backend/internal/cli"
 	"github.com/dieqiyun/uni-switch/backend/internal/notices"
+	"github.com/dieqiyun/uni-switch/backend/internal/provider"
 	"github.com/dieqiyun/uni-switch/backend/internal/settings"
 	_ "github.com/dieqiyun/uni-switch/backend/plugins/all"
 )
@@ -35,6 +36,9 @@ func main() {
 	}
 	notices.Text = thirdParty
 	if len(os.Args) > 1 && os.Args[1] == "__uni_switch_desktop" {
+		if err := provider.ImportLegacySQLite(); err != nil {
+			fmt.Fprintln(os.Stderr, "旧供应商配置迁移失败，下次启动将重试：", err)
+		}
 		os.Unsetenv("UNI_SWITCH_ADDR")
 		os.Unsetenv("UNI_SWITCH_PUBLIC_URL")
 		if addr := os.Getenv("UNI_SWITCH_GATEWAY_ADDR"); addr != "" {

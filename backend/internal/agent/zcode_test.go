@@ -15,6 +15,54 @@ import (
 	"github.com/dieqiyun/uni-switch/backend/internal/provider"
 )
 
+func TestZCodeNamedKeyGroups(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "config"))
+	p := provider.Provider{ID: "relay", Name: "测试供应商", Chat: "http://127.0.0.1:1/v1", Models: []string{"m"}, Key: "qa-basic", KeyName: "普通组", KeyGroups: true, Keys: []provider.KeyAccount{{Key: "qa-premium", Name: "高级组"}}}
+	if err := provider.Save(p); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(home, "provider_config.json")
+	if err := zcodeRules(path, true, false); err != nil {
+		t.Fatal(err)
+	}
+	var d struct {
+		Config struct {
+			ProviderConfigRules struct {
+				ProviderRules []struct {
+					Config struct{ PersonalModelIds, ModelOrder []string }
+				}
+			}
+			ModelConfigRules struct{ ProviderModelRules []struct{ ModelId string } }
+		}
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Config.ProviderConfigRules.ProviderRules) != 1 {
+		t.Fatal(string(b))
+	}
+	c := d.Config.ProviderConfigRules.ProviderRules[0].Config
+	if len(c.PersonalModelIds) != 2 || !slices.Equal(c.PersonalModelIds, c.ModelOrder) || len(d.Config.ModelConfigRules.ProviderModelRules) != 2 {
+		t.Fatal(string(b))
+	}
+	for i, name := range c.PersonalModelIds {
+		if !strings.Contains(name, "组 · 测试供应商") || strings.Contains(name, "~key/") || name != d.Config.ModelConfigRules.ProviderModelRules[i].ModelId {
+			t.Fatal(string(b))
+		}
+		q, m, ok := provider.Resolve(name)
+		if !ok || m != "m" || !q.KeyGroup() || !strings.Contains(name, q.KeyGroupName()) {
+			t.Fatalf("wrong group for %s", name)
+		}
+	}
+}
+
 func TestZCode(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

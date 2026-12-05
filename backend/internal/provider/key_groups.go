@@ -13,6 +13,10 @@ import (
 // selections retain their existing rotation and fallback behavior.
 func (p Provider) KeyGroup() bool { return p.routeKey != "" }
 
+// DefaultKeyGroupName can follow the desktop's display language when running
+// inside the desktop core. Standalone tools use an English fallback.
+var DefaultKeyGroupName = func(n int) string { return fmt.Sprintf("Key %d", n) }
+
 // KeyGroupName never puts a secret or its masked value into client model lists.
 func (p Provider) KeyGroupName() string {
 	for i, k := range p.KeyList() {
@@ -20,7 +24,7 @@ func (p Provider) KeyGroupName() string {
 			if name := strings.TrimSpace(k.Name); name != "" {
 				return name
 			}
-			return fmt.Sprintf("Key %d", i+1)
+			return DefaultKeyGroupName(i+1)
 		}
 	}
 	return ""
