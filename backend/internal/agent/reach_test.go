@@ -161,11 +161,10 @@ func TestKeptAddressProbeNeverWaitedFor(t *testing.T) {
 func TestKeptAddressMovedWithWSL(t *testing.T) {
 	old, now := "http://172.28.96.1:"+gateway.Port(), "http://172.29.0.1:"+gateway.Port()
 	fakeReach(t, map[string]bool{gateway.URL(): true, now: true})
+	fakeWSL(t, "Ubuntu", "", nil, nil)
 	wsl.Lock()
-	seen := wsl.seen
 	wsl.seen = map[string]*distro{"Ubuntu": {Name: "Ubuntu", Gateway: "172.29.0.1", Was: []string{"172.28.96.1"}}}
 	wsl.Unlock()
-	t.Cleanup(func() { wsl.Lock(); wsl.seen = seen; wsl.Unlock() })
 
 	home, read := codexAt(t, old)
 	cx := codex(home)

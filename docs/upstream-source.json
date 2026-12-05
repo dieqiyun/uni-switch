@@ -31846,8 +31846,8 @@
     },
     {
       "path": "internal/agent/reach_test.go",
-      "sha256": "089ebfe15bd8b35385fd1ef5928a5e87bbdd8b372bafd24668ca4b32f9960b95",
-      "reason": "Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "7a7e5108e96507d1166455846633111aa4c22d62a048b7e771fce5733c6b5a47",
+      "reason": "Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Keep WSL discovery synthetic when testing address moves."
     },
     {
       "path": "internal/agent/reach.go",
