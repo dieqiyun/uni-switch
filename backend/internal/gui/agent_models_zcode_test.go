@@ -10,8 +10,94 @@ import (
 	"testing"
 
 	"github.com/dieqiyun/uni-switch/backend/internal/agent"
+	"github.com/dieqiyun/uni-switch/backend/internal/catalog"
 	"github.com/dieqiyun/uni-switch/backend/internal/provider"
 )
+
+func TestZCodeExistingProviderModelPicks(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
+	dir := filepath.Join(home, ".zcode", "v2")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"relay", "other"} {
+		if err := provider.Save(provider.Provider{ID: id, Name: id, Key: "qa-" + id, KeyName: "Basic", KeyGroups: true, Chat: "http://127.0.0.1:1/v1", Models: []string{"old", "hidden"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	handler := Handler(nil, nil)
+	post := func(path, body string) {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, httptest.NewRequest("POST", "/api/"+path, strings.NewReader(body)))
+		if recorder.Code != 200 {
+			t.Fatalf("%s: %d %s", path, recorder.Code, recorder.Body)
+		}
+	}
+	base := "relay/~key/" + provider.KeyID("qa-relay") + "/"
+	other := "other/~key/" + provider.KeyID("qa-other") + "/old"
+	post("agents/use-provider/zcode", `{"provider":"relay","model":"`+base+`old"}`)
+	post("agent-models/zcode", `{"only":true}`)
+	post("agent-models/zcode", `{"shown":["`+base+`old"]}`)
+	if err := provider.SetOnlyPicked("codex", true); err != nil {
+		t.Fatal(err)
+	}
+	previous := catalog.Changed
+	catalog.Changed = agent.SyncCatalogSoon
+	defer func() {
+		agent.SyncCatalogSettled()
+		catalog.Changed = previous
+	}()
+	post("provider/save", `{"id":"relay","name":"relay","chat":"http://127.0.0.1:1/v1","models":["old","hidden","new"],"modelClient":"zcode","modelPicks":["new"]}`)
+	agent.SyncCatalogSettled()
+	if picked, only := provider.PickedModels("zcode"); !only || !picked[base+"new"] || !picked[base+"old"] || picked[base+"hidden"] || !picked[other] {
+		t.Errorf("picks after adding a model: %v", picked)
+	}
+	if !provider.ModelOff("codex")(base + "new") {
+		t.Error("another client's picks changed")
+	}
+	if count := modelCount("zcode"); count.Listed != 3 || count.Shown != 2 {
+		t.Errorf("client menu: %+v", count)
+	}
+	for _, file := range []string{"config.json", "provider_config.json"} {
+		contents, err := os.ReadFile(filepath.Join(dir, file))
+		if err != nil || !strings.Contains(string(contents), "new · Basic · relay") || strings.Contains(string(contents), "hidden · Basic") || strings.Contains(string(contents), "Basic · other") {
+			t.Errorf("wrong models in %s: %v %s", file, err, contents)
+		}
+	}
+	post("agent-models/zcode", `{"only":false}`)
+	if err := provider.SetHiddenModels("zcode", []string{other}); err != nil {
+		t.Fatal(err)
+	}
+	post("agent-models/zcode", `{"hidden":["`+base+`hidden","`+base+`new"]}`)
+	post("provider/save", `{"id":"relay","name":"relay","chat":"http://127.0.0.1:1/v1","models":["old","hidden","new"]}`)
+	if !provider.ModelOff("zcode")(base + "new") {
+		t.Error("an unrelated save restored a hidden model")
+	}
+	post("provider/save", `{"id":"relay","name":"relay","chat":"http://127.0.0.1:1/v1","models":["old","hidden","new"],"modelClient":"zcode","modelPicks":["new"]}`)
+	if hidden := provider.HiddenModels("zcode"); len(hidden) != 2 || !hidden[other] || !hidden[base+"hidden"] {
+		t.Errorf("explicit re-selection changed other hidden models: %v", hidden)
+	}
+	agent.SyncCatalogSettled()
+	path := filepath.Join(dir, "provider_config.json")
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := strings.ReplaceAll(string(contents), "new · Basic", "stale · Basic")
+	if err := os.WriteFile(path, []byte(stale), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	post("provider/save", `{"id":"relay","name":"relay","chat":"http://127.0.0.1:1/v1","models":["old","hidden","new"],"modelClient":"zcode","modelPicks":["new"]}`)
+	agent.SyncCatalogSettled()
+	if repaired, err := os.ReadFile(path); err != nil || !strings.Contains(string(repaired), "new · Basic · relay") {
+		t.Errorf("re-selecting a checked model failed to refresh a stale ZCode list: %v", err)
+	}
+}
 
 // ZCode's row picks which of uni-switch's models its picker lists, as every
 // other agent's does (#1508, NovaTrailX: settings.hiddenModels had no

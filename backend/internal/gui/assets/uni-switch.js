@@ -92,12 +92,10 @@ if (window.bootPrefs?.uniSwitch) (() => {
   function layoutSidebarInfo() {
     if(mode!=="window")return;
     if(sideNav()){
-      const nav=$("#nav"), prefs=$("#prefs");
+      const foot=$(".side-foot"), nav=$("#nav"), prefs=$("#prefs");
       prefs.hidden=false;
-      // Keep the real Settings control beside Sessions and Library.
-      const tail=[prefs,updateWrap];
-      const pages=[...nav.children].filter(n=>!tail.includes(n));
-      replaceKeeping(nav,[...pages,...tail]);
+      if(nav.parentElement!==foot || prefs.previousElementSibling!==nav || prefs.nextElementSibling!==updateWrap)
+        foot.append(nav,prefs,updateWrap);
     }else{
       $(".actions").insertBefore(updateWrap,$("#prefs"));
     }
@@ -176,8 +174,10 @@ if (window.bootPrefs?.uniSwitch) (() => {
       toggle.id="uniClientsToggle";
       toggle.setAttribute("aria-expanded",String(clientsExpanded));
       toggle.setAttribute("aria-controls",more.id);
-      toggle.append(el("span","",t(clientsExpanded?"Show fewer clients":"Show more clients")),el("span","uni-clients-chevron",clientsExpanded?"⌃":"⌄"));
-      toggle.lastElementChild.setAttribute("aria-hidden","true");
+      const chevron=svg("M4 6l4 4 4-4",16);
+      chevron.classList.add("uni-clients-chevron");
+      chevron.setAttribute("aria-hidden","true");
+      toggle.append(el("span","",t(clientsExpanded?"Show fewer clients":"Show more clients")),chevron);
       clientNav.append(toggle);
     }
     if(focused) clientNav.querySelector(`[data-uni-client="${focused}"]`)?.focus(NO_SCROLL);

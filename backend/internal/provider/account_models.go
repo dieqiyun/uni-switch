@@ -194,6 +194,10 @@ func (p Provider) accountRef(ref string) (string, bool) {
 // SetAccountModels gives the account or key ref of the provider id the
 // models it alone serves; none gives it every model the provider has again.
 func SetAccountModels(id, ref string, models []string) error {
+	return SetAccountModelPicks(id, ref, models, nil)
+}
+
+func SetAccountModelPicks(id, ref string, models, picks []string) error {
 	p, err := Find(id)
 	if err != nil {
 		return err
@@ -206,6 +210,27 @@ func SetAccountModels(id, ref string, models []string) error {
 		return fmt.Errorf("%s has no account %q", p.Name, ref)
 	}
 	ms := normalModels(models)
+	if p.KeyGroups && p.Account == nil && len(picks) > 0 && len(ms) > 0 {
+		available := p.Available()
+		selected := slices.Clone(p.PicksOf(available))
+		if len(selected) == 0 {
+			for _, model := range p.ExposedOf(available) {
+				selected = append(selected, model.ID)
+			}
+		}
+		before := len(selected)
+		for _, model := range available {
+			if len(model.Keys) > 0 && !slices.Contains(model.Keys, r) {
+				continue
+			}
+			if slices.Contains(picks, model.ID) && slices.Contains(ms, model.ID) && !slices.Contains(selected, model.ID) {
+				selected = append(selected, model.ID)
+			}
+		}
+		if len(selected) > before {
+			p.Models, p.NoModels, p.BestInFamily = selected, false, false
+		}
+	}
 	// a key set to every model by the user is remembered as theirs, so a
 	// Fetch models doesn't tick its own list for it again
 	all := len(ms) == 0 && p.Account == nil

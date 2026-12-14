@@ -17,26 +17,26 @@ html.uni-switch .side-top .brand { display:flex!important; gap:12px; font-size:2
 html.uni-switch .side-top.tight .brand > span { display:inline!important; }
 html.uni-switch .uni-logo { width:26px; height:26px; object-fit:contain; }
 html.uni-switch #sideToggle, html.uni-switch #sideEdge { display:none!important; }
-html.uni-switch .side-scroll { display:flex; flex-direction:column; overflow-y:auto; padding:8px 16px 24px; }
-html.uni-switch .side-bar { display:none; }
-html.uni-switch .side-foot { display:none; }
-html.uni-switch #nav { display:flex!important; flex:none; margin-top:auto; padding-top:32px; }
+html.uni-switch .side-scroll { display:flex; flex-direction:column; overflow-y:auto; padding:8px 16px 0; }
+html.uni-switch .side-bar, html.uni-switch #sideGw { display:none; }
+html.uni-switch .side-foot { padding:20px 16px 24px; border:0; }
+html.uni-switch .side-foot > #nav { flex:none; }
 html.uni-switch #nav [data-view="agents"], html.uni-switch #nav [data-view="providers"], html.uni-switch #nav .nav-gl { display:none!important; }
-html.uni-switch body.side-nav #nav #update {
+html.uni-switch .side-foot #update {
   display:flex; align-items:center; justify-content:flex-start; gap:9px;
-  width:100%; min-height:30px; height:30px; padding:0 8px; margin:0;
+  width:100%; max-width:none; min-height:30px; height:30px; padding:0 28px 0 8px; margin:0;
+  letter-spacing:normal; animation:none;
   border-radius:7px; font-size:13px; font-weight:400; color:var(--fg-2);
   background:transparent; box-shadow:none; text-align:left; white-space:nowrap;
 }
-html.uni-switch body.side-nav #nav #update > svg { flex:none; width:16px; height:16px; color:var(--muted); }
-html.uni-switch body.side-nav #nav .uni-sidebar-update { align-self:stretch; width:100%; }
-html.uni-switch body.side-nav #nav #update { max-width:none; padding-right:28px; letter-spacing:normal; animation:none; }
-html.uni-switch body.side-nav #nav #update > span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-html.uni-switch body.side-nav #nav #update.uni-update-available { color:var(--green); }
-html.uni-switch body.side-nav #nav #update.uni-update-available > svg { color:inherit; }
-html.uni-switch body.side-nav #nav #updateHide { top:7px; right:7px; width:16px; height:16px; box-shadow:none; background:transparent; }
-html.uni-switch body.side-nav #nav #update:hover { background:var(--pill); color:var(--fg); }
-html.uni-switch body.side-nav #nav #update:active { transform:none; }
+html.uni-switch .side-foot #update > svg { flex:none; width:16px; height:16px; color:var(--muted); }
+html.uni-switch .side-foot .uni-sidebar-update { align-self:stretch; width:100%; }
+html.uni-switch .side-foot #update > span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+html.uni-switch .side-foot #update.uni-update-available { color:var(--green); }
+html.uni-switch .side-foot #update.uni-update-available > svg { color:inherit; }
+html.uni-switch .side-foot #updateHide { top:7px; right:7px; width:16px; height:16px; box-shadow:none; background:transparent; }
+html.uni-switch .side-foot #update:hover { background:var(--pill); color:var(--fg); }
+html.uni-switch .side-foot #update:active { transform:none; }
 html.uni-switch .uni-clients { display:flex; flex:none; flex-direction:column; gap:4px; padding:6px; }
 html.uni-switch .uni-clients-more { display:flex; flex-direction:column; gap:4px; }
 html.uni-switch .uni-clients-more[hidden] { display:none; }
@@ -45,7 +45,8 @@ html.uni-switch .uni-clients-expanded .uni-clients-more:not([hidden]) { display:
 html.uni-switch .uni-clients-expanded .uni-nav-label, html.uni-switch .uni-clients-expanded .uni-clients-toggle { grid-column:1/-1; }
 html.uni-switch .uni-clients-toggle { display:flex; flex:none; align-items:center; justify-content:space-between; gap:8px; min-height:34px; margin-top:6px; padding:7px 12px; border-radius:8px; background:transparent; color:var(--muted); font-size:12px; text-align:left; }
 html.uni-switch .uni-clients-toggle:hover { background:var(--pill-hover); color:var(--fg); }
-html.uni-switch .uni-clients-chevron { flex:none; font-size:16px; line-height:1; }
+html.uni-switch .uni-clients-chevron { display:block; flex:none; }
+html.uni-switch .uni-clients-toggle[aria-expanded="true"] .uni-clients-chevron { transform:rotate(180deg); }
 html.uni-switch .uni-nav-label { flex:none; font-size:12px; color:var(--muted); margin:0 14px 2px; }
 html.uni-switch .uni-client { display:flex; flex:none; align-items:center; gap:14px; width:100%; padding:7px 12px; text-align:left; border:1px solid transparent; border-radius:12px; background:transparent; color:var(--fg-2); min-height:52px; }
 html.uni-switch .uni-client:hover { background:var(--pill-hover); }
@@ -152,7 +153,8 @@ html.uni-switch button:focus-visible, html.uni-switch a:focus-visible { outline:
   html.uni-switch body.window.uni-clients-expanded { --side-w:330px!important; }
   html.uni-switch .side-top { padding-left:22px; }
   html.uni-switch .side-top .brand { font-size:18px; }
-  html.uni-switch .side-scroll { padding:10px; }
+  html.uni-switch .side-scroll { padding:10px 10px 0; }
+  html.uni-switch .side-foot { padding:20px 10px 16px; }
   html.uni-switch .uni-client { gap:10px; padding-left:8px; padding-right:8px; }
   html.uni-switch body.window .view { padding:0 22px 24px; }
   html.uni-switch body.window.side-nav .top { padding-left:22px; padding-right:22px; }
@@ -175,8 +177,8 @@ html.uni-switch button:focus-visible, html.uni-switch a:focus-visible { outline:
 }
 @media(max-height:680px) {
   html.uni-switch .side-top { height:60px; padding-top:8px; }
-  html.uni-switch .side-scroll { padding-top:4px; padding-bottom:16px; }
-  html.uni-switch #nav { padding-top:24px; }
+  html.uni-switch .side-scroll { padding-top:4px; }
+  html.uni-switch .side-foot { padding-bottom:16px; }
   html.uni-switch .uni-clients, html.uni-switch .uni-clients-more { gap:1px; }
   html.uni-switch .uni-client { min-height:34px; padding-top:4px; padding-bottom:4px; }
   html.uni-switch .uni-client small { display:none; }

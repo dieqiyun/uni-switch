@@ -150,19 +150,51 @@ func modelCount(id string) *modelCountJSON {
 	return &c
 }
 
-func countModels(id string) modelCountJSON {
+func clientModels(id string) []provider.Entry {
 	listed, _ := provider.ListedFor(id)
+	if selected := provider.AgentProvider(id); selected != "" {
+		listed = slices.DeleteFunc(listed, func(entry provider.Entry) bool { return entry.Provider.ID != selected })
+	}
+	return listed
+}
+
+func clientModelName(entry provider.Entry) string {
+	name := cmp.Or(entry.Name, entry.Model, entry.ID)
+	if entry.Provider.KeyGroup() {
+		name += " · " + entry.Provider.KeyGroupName()
+	}
+	return name
+}
+
+func showClientModelPicks(client, providerID, keyID string, models []string) error {
+	if client == "" || len(models) == 0 {
+		return nil
+	}
+	target, err := agent.Find(client)
+	if err != nil {
+		return err
+	}
+	if err := provider.ShowModelPicks(target.ListsFor(), providerID, keyID, models); err != nil {
+		return err
+	}
+	if client == "claude" && provider.AgentProvider("claude-desktop") == providerID {
+		return provider.ShowModelPicks("claude-desktop", providerID, keyID, models)
+	}
+	return nil
+}
+
+func countModels(id string) modelCountJSON {
+	listed := clientModels(id)
 	off := provider.ModelOff(id)
-	selected := provider.AgentProvider(id)
 	c := &modelCountJSON{Listed: len(listed)}
 	at := map[string]int{}
 	for _, e := range listed {
-		if off(e.ID) || selected != "" && e.Provider.ID != selected {
+		if off(e.ID) {
 			continue
 		}
 		c.Shown++
 		if len(c.Names) < countNames {
-			c.Names = append(c.Names, cmp.Or(e.Name, e.Model, e.ID))
+			c.Names = append(c.Names, clientModelName(e))
 		}
 		g := modelGroupJSON{Name: e.Provider.Name, Icon: e.Provider.Icon}
 
@@ -197,17 +229,13 @@ func usedBy(a *agent.Agent, vals map[string]string, e provider.Entry) bool {
 
 func agentModelList(a *agent.Agent) []agentModelJSON {
 	id := a.ListsFor()
-	listed, _ := provider.ListedFor(id)
+	listed := clientModels(id)
 	off := provider.ModelOff(id)
-	selected := provider.AgentProvider(id)
 	vals := a.Values()
 	out := []agentModelJSON{}
 	for _, e := range listed {
-		m := agentModelJSON{ID: e.ID, Name: e.Name, Group: e.Provider.Name, Icon: e.Provider.Icon, Context: e.Context,
-			Hidden: off(e.ID) || selected != "" && e.Provider.ID != selected, InUse: usedBy(a, vals, e), Own: id == "codex" && provider.CodexOwn(e)}
-		if m.Name == "" {
-			m.Name = e.Model
-		}
+		m := agentModelJSON{ID: e.ID, Name: clientModelName(e), Group: e.Provider.Name, Icon: e.Provider.Icon, Context: e.Context,
+			Hidden: off(e.ID), InUse: usedBy(a, vals, e), Own: id == "codex" && provider.CodexOwn(e)}
 		m.Logo = agent.ModelIcon(e.Model)
 
 		out = append(out, m)
@@ -323,7 +351,7 @@ func agentModelsAPI(mux *http.ServeMux) {
 		}
 		// one the agent is set to is kept in whatever is asked, so it is
 		// among the picks too
-		if _, only := provider.PickedModels(id); only {
+		if previous, only := provider.PickedModels(id); only {
 			shown := map[string]bool{}
 			if in.Shown != nil {
 				for _, s := range *in.Shown {
@@ -338,6 +366,13 @@ func agentModelsAPI(mux *http.ServeMux) {
 				}
 			}
 			var picks []string
+			if provider.AgentProvider(id) != "" {
+				for ref := range previous {
+					if _, editable := used[ref]; !editable {
+						picks = append(picks, ref)
+					}
+				}
+			}
 			for _, m := range listed {
 				if shown[m.ID] || used[m.ID] {
 					picks = append(picks, m.ID)
@@ -362,7 +397,18 @@ func agentModelsAPI(mux *http.ServeMux) {
 		} else {
 			hidden = in.Hidden
 		}
-		hidden = slices.DeleteFunc(slices.Clone(hidden), func(s string) bool { return used[s] })
+		pinned := provider.AgentProvider(id) != ""
+		hidden = slices.DeleteFunc(slices.Clone(hidden), func(ref string) bool {
+			inUse, editable := used[ref]
+			return inUse || pinned && !editable
+		})
+		if pinned {
+			for ref := range provider.HiddenModels(id) {
+				if _, editable := used[ref]; !editable {
+					hidden = append(hidden, ref)
+				}
+			}
+		}
 		if err := provider.SetHiddenModels(id, hidden); err != nil {
 			fail(rw, err)
 			return

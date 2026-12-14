@@ -9,6 +9,42 @@ import (
 	"github.com/dieqiyun/uni-switch/backend/internal/settings"
 )
 
+func TestAPIKeyGroupPicksRespectClientAndKeyOwnership(t *testing.T) {
+	prefillHome(t)
+	lists := &relayLists{by: map[string][]string{
+		"qa-basic": {"old", "shared", "basic-only"},
+		"qa-pro":   {"old", "shared", "pro-only"},
+	}}
+	server := lists.serve(t)
+	relay := Provider{ID: "relay", Name: "Relay", Chat: server.URL + "/v1", Key: "qa-basic", KeyGroups: true,
+		Keys: []KeyAccount{{Key: "qa-pro"}}, Models: []string{"old"}}
+	if err := Save(relay); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := relay.Fetch(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetOnlyPicked("zcode", true); err != nil {
+		t.Fatal(err)
+	}
+	key := KeyID("qa-pro")
+	picks := []string{"shared", "pro-only", "basic-only"}
+	if err := SetAccountModelPicks("relay", key, []string{"old", "shared", "pro-only", "basic-only"}, picks); err != nil {
+		t.Fatal(err)
+	}
+	if err := ShowModelPicks("zcode", "relay", key, picks); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := Find("relay")
+	if err != nil || !slices.Contains(stored.Models, "old") || slices.Contains(stored.Models, "basic-only") {
+		t.Fatalf("group changed unrelated provider models: %v %v", IDs(), err)
+	}
+	shown, _ := CatalogFor("zcode")
+	if len(shown) != 4 || ModelOff("zcode")("relay/~key/"+key+"/pro-only") || !ModelOff("zcode")("relay/~key/"+KeyID("qa-basic")+"/shared") {
+		t.Fatalf("wrong picks for group: %v", Labels(shown))
+	}
+}
+
 func TestAPIKeyGroupsHaveIndependentCatalogAndRoutes(t *testing.T) {
 	prefillHome(t)
 	lists := &relayLists{by: map[string][]string{

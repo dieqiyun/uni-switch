@@ -165,6 +165,9 @@ func restKeysStored() (func(string) bool, error) {
 	}
 	keys := map[string]bool{}
 	for _, p := range ps {
+		if p.MultipleKeyGroups() {
+			continue
+		}
 		keys[p.ID] = len(p.KeyList()) > 0
 		for _, k := range p.KeyList() {
 			keys[p.ID+"#"+k.ID] = true

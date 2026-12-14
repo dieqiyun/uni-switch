@@ -32,6 +32,7 @@ import (
 
 type modelJSON struct {
 	ID      string   `json:"id"`
+	KeyIDs  []string `json:"keyIds,omitempty"`
 	Name    string   `json:"name"`              // the user's name for it, if they gave one
 	Default string   `json:"default,omitempty"` // its own name, when the user gave it another
 	Plain   string   `json:"plain,omitempty"`   // a remote uni-switch's model's name there alone, when Name has its provider there after it (catalog.Model's)
@@ -879,6 +880,9 @@ func providerInfoWith(p provider.Provider, ls provider.Listing, agents []agentUs
 		}
 		window := p.WindowOf(m)
 		j := modelJSON{ID: m.ID, Name: m.Name, Efforts: provider.EffortsOf(m), On: on, Context: window, Output: provider.OutputWithin(window, p.ReplyLimitIn(m, set)), Listed: provider.ListedWindow(m), Max: m.MaxContext, Free: m.Free, Rate: m.Rate, RateWas: m.RateWas, Images: images, ImageSet: imageSet, Own: own, Best: newest[m.ID]}
+		if p.KeyGroups {
+			j.KeyIDs = m.Keys
+		}
 		j.Zero = !m.Free && p.PricedFree(set, m.ID)
 		// a plugin reports a model's load by its own id, not one the user
 		// lists it by (axelburks on Discord)
@@ -1342,6 +1346,8 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 	mux.HandleFunc("POST /api/provider/{action}", func(rw http.ResponseWriter, r *http.Request) {
 		var req struct {
 			provider.Provider
+			ModelClient string   `json:"modelClient"`
+			ModelPicks  []string `json:"modelPicks"`
 			// Proxy is the proxy its requests go through (#237), "" to
 			// follow the global one; a save that leaves it out keeps it
 			Proxy *string `json:"proxy"`
@@ -1547,6 +1553,22 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 			in.AuthHeader = *req.AuthHeader
 		}
 		var moved []agent.Move
+		var beforePicks provider.Stamp
+		if len(req.ModelPicks) > 0 {
+			beforePicks = provider.StampNow()
+		}
+		syncPicks := func(keyID string) error {
+			if len(req.ModelPicks) == 0 {
+				return nil
+			}
+			if err := showClientModelPicks(req.ModelClient, in.ID, keyID, req.ModelPicks); err != nil {
+				return err
+			}
+			if beforePicks == provider.StampNow() {
+				agent.SyncCatalogSoon()
+			}
+			return nil
+		}
 		switch r.PathValue("action") {
 		case "show":
 			// a signed-in account the user removed, back with its picks
@@ -2073,6 +2095,10 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 					return
 				}
 			}
+			if err := syncPicks(""); err != nil {
+				fail(rw, err)
+				return
+			}
 		case "key":
 			// the saved key, for the editor's Show button; it never
 			// leaves this machine (the panel is served on loopback).
@@ -2121,7 +2147,11 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 			}
 			agent.SyncCatalogSoon()
 		case "accountmodels":
-			if err := provider.SetAccountModels(in.ID, req.Account, req.Allow); err != nil {
+			if err := provider.SetAccountModelPicks(in.ID, req.Account, req.Allow, req.ModelPicks); err != nil {
+				fail(rw, err)
+				return
+			}
+			if err := syncPicks(req.Account); err != nil {
 				fail(rw, err)
 				return
 			}
