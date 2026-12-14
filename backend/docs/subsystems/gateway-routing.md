@@ -3,6 +3,12 @@
 Named API key group model selections pin routing to one key and do not append
 provider fallbacks. Invalid or stale qualified aliases fail before forwarding.
 Ordinary provider/model and bare model IDs retain key rotation and fallback.
+When a provider has multiple named API key groups, errors and slow starts do
+not put a key on automatic cooldown or retire a model across the provider.
+Previous credit cooldowns are skipped at startup and automatic retirements
+do not hide these entries. A failed group request still returns its error.
+Manual switches, allowed models and configured spending limits still apply.
+`TestMultipleKeyGroupsStayAvailableAfterFailures` covers this behavior.
 See [named key groups](providers-accounts.md#named-api-key-groups).
 
 ## Invalid request bodies

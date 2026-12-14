@@ -3053,7 +3053,7 @@ func entriesOf(of func(Provider) bool, off func(pid, model string) bool) []Entry
 			if off(p.ID, m.ID) { // the user turned it off (#1867)
 				continue
 			}
-			if !p.isDecision(m) && !gone[p.ID+"/"+m.ID] {
+			if !p.isDecision(m) && (p.MultipleKeyGroups() || !gone[p.ID+"/"+m.ID]) {
 				if p.KeyGroups {
 					out = append(out, keyGroupEntries(p, m, s)...)
 				} else {

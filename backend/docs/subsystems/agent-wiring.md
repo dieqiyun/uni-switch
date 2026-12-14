@@ -13,6 +13,16 @@ provider, and removes other providers from fallback candidates. The setting
 is per client; clients without a selection retain their existing behavior.
 The Use picker can still list a different provider for the next switch.
 
+The client's model menu and counts cover the selected provider. Editing this
+menu preserves the other providers' saved picks and exclusions. The provider
+editor sends `modelClient` and `modelPicks` for models explicitly checked in
+this edit. `ShowModelPicks` matches the enabled catalog entries, including the
+key fingerprint for a group edit, and updates only those entries in the
+client's pick list or hidden list. A catalog refresh alone leaves filters
+intact. Rechecking a model also schedules a catalog sync when the stored
+selection is unchanged, so a stale file can recover. `TestZCodeExistingProviderModelPicks`
+checks both ZCode files and the isolation of other clients' choices.
+
 Claude Code's Use action applies both the CLI and Claude Desktop adapters,
 including Desktop's native third-party deployment/profile and tier/subagent
 model mappings. A failed apply restores the previous selection and client

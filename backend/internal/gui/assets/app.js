@@ -6286,7 +6286,7 @@ async function switchProvider(p, on, s) {
     renderProviders();
     state = await api("state");
     renderAgents();
-    saidMoved(t(on ? "{name} is on" : "{name} is off: agents no longer get its models", { name: p.name }));
+    status(t(on ? "{name} is on" : "{name} is off: agents no longer get its models", { name: p.name }), "ok");
   } catch (e) {
     s?.classList.toggle("on", !on);
     statusErr(e);
@@ -8687,6 +8687,7 @@ function drawEditor(p, presetID) {
   adv.append(el("summary", "", t("Advanced")));
   const advIn = el("div", "inner");
   adv.append(advIn);
+  const routingFields = window.bootPrefs?.uniSwitch ? advIn : ed;
 
   if (p?.account) {
     // the sign-in belongs to the agent; uni-switch only borrows it
@@ -8697,7 +8698,7 @@ function drawEditor(p, presetID) {
       // switched connected or not (Greatrobbort on X)
       const via = a.wsl ? t("Runs through WSL · {distro}: Claude Code there signs in and answers; Windows has none of its own.", { distro: a.wsl }) + " " : "", alone = /^c(laude|odex)$/.test(a.agent) ? " " + t("Just want accounts switched? {agent} needn't be connected to uni-switch.", { agent: a.agentName }) : "";
       ed.append(...field(t("Accounts"), renderAccounts(a, p), via + (p.routing ? t("Tick every account to use; requests follow the selected routing strategy.") + (subOf(a.agent).own ? " " + t("Only requests through uni-switch use them; {agent} itself stays signed in as it is.", { agent: a.agentName || p.name }) : "") : subOf(a.agent).single ? t("{agent} keeps one account; the gateway runs it for every request. Signing in to another replaces it.", { agent: a.agentName }) : subOf(a.agent).own && (a.logins || []).some((l) => l.own) ? t("The gateway uses the first. Tick more and it moves on to the next when the one before it is out of quota. {agent} itself stays signed in as it is.", { agent: a.agentName && a.agentName !== a.agent ? a.agentName : p.name }) : subOf(a.agent).own || subOf(a.agent).plugin ? t("The gateway uses the first. Tick more and it moves on to the next when the one before it is out of quota.") : t("{agent} signs in to the first. Tick more and uni-switch moves on to the next when the one before it is out of quota. Sessions already running keep theirs until restarted.", { agent: a.agentName })) + alone));
-      if ((a.logins || []).filter((l) => l.active || l.on).length > 1) ed.append(...renderRouting(p));
+      if ((a.logins || []).filter((l) => l.active || l.on).length > 1) routingFields.append(...renderRouting(p));
     } else {
       const acct = el("div", "acct");
       acct.append(icon(a.agentIcon), el("span", "n", a.user), hideAccounts.eye(a.user, p.id), el("span", "plan", accountPlan(a)));
@@ -8894,7 +8895,7 @@ function drawEditor(p, presetID) {
   };
   if (addressField) ed.append(...addressField);
   if (p?.keyList?.length) credentialFields.append(...field(t("API key groups"), renderKeyAccounts(p), t("Client models appear as Model · Group · Provider. Each group uses its own API key.")));
-  if (p?.keyList?.filter((k) => k.on).length > 1) ed.append(...renderRouting(p));
+  if (p?.keyList?.filter((k) => k.on).length > 1) routingFields.append(...renderRouting(p));
   else if (vertex) ed.append(...vertexFields());
   // keys are replaced in Accounts; the box is for no key yet (Kylin_Cloud on X)
   else if (!p?.keyList?.length) credentialFields.append(...field(t("API key"), keyWrap));
@@ -9346,7 +9347,9 @@ function drawEditor(p, presetID) {
   const cancel = el("button", "text", t("Cancel"));
   cancel.onclick = cancelEdit;
   const saveBtn = el("button", "text primary", t(isNew ? "Add" : "Save"));
+  saveBtn.disabled = savingGroup === draft;
   const save = () => {
+    if (savingGroup === draft) return;
     // a typed icon address first; one that fails stays (hoobnn)
     const waiting = custom && ed.iconFlush?.();
     if (waiting) return waiting.then((ok) => ok && save());
@@ -9444,6 +9447,10 @@ function drawEditor(p, presetID) {
     editorError("");
     const picked = accountModelsDraft(p);
     if (picked === false) return pickError();
+    if (picked?.modelPicks) {
+      body.models = withGroupPicks(p, picked.modelPicks);
+      body.noModels = body.bestInFamily = false;
+    }
     saving(saveBtn, t(isNew ? "Adding…" : "Saving…"));
     const okMsg = t(isNew ? "{name} added" : "{name} saved", { name: body.name || body.id });
     saveAccountModelsDraft(picked).then(() => providerAction("save", body, okMsg), (e) => { doneSaving(saveBtn); editorError(e.message || String(e)); });
@@ -10243,6 +10250,8 @@ function renderModels(p) {
       menu(c, m.id);
       c.onclick = () => {
         if (on) selected.delete(m.id); else selected.add(m.id);
+        if (!on) (draft.modelPicks ??= new Set()).add(m.id);
+        else draft.modelPicks?.delete(m.id);
         draft.chosen = [...selected];
         draft.none = true;
         draw();
@@ -12618,7 +12627,7 @@ async function accountAction(path, body, okMsg, confirmed = false, say = (m) => 
     renderProviders();
     state = await api("state");
     renderAgents();
-    saidMoved(okMsg);
+    if (okMsg) status(okMsg, "ok");
     return true;
   } catch (e) {
     if (!editorError(say(e.message), "err")) status(say(e.message), "err");
@@ -12635,16 +12644,23 @@ async function accountAction(path, body, okMsg, confirmed = false, say = (m) => 
 // from the editor's Save. acctModels is the row being picked: { id, ref,
 // chosen }. Picks left unsaved there go with the editor's Save, which says
 // it saved them (#2862).
-let acctModels = null;
+let acctModels = null, savingGroup = null;
 function accountModelsOf(p, ref) { return p.accountModels?.[String(ref).toLowerCase()] || []; }
+function withGroupPicks(provider, picks) {
+  return [...new Set([...servedIds(provider), ...picks])];
+}
+function accountModelsBody(provider, account, allow) {
+  const picks = allow.filter((id) => acctModels.picks.has(id));
+  return { id: provider.id, account, allow, ...clientModelPicks(picks) };
+}
 // accountModelsDraft: the open picker's unsaved picks as accountmodels takes
 // them; null when none, false when every model is unpicked.
 function accountModelsDraft(p) {
   const a = acctModels;
   if (!p || a?.id !== p.id) return null;
   const own = accountModelsOf(p, a.ref);
-  if (own.length === a.chosen.length && a.chosen.every((id) => own.includes(id))) return null;
-  return a.chosen.length ? { id: p.id, account: a.ref, allow: [...a.chosen] } : false;
+  if (!a.picks.size && own.length === a.chosen.length && a.chosen.every((id) => own.includes(id))) return null;
+  return a.chosen.length ? accountModelsBody(p, a.ref, [...a.chosen]) : false;
 }
 async function saveAccountModelsDraft(body) {
   if (!body) return;
@@ -12659,18 +12675,31 @@ function accountModels(p, ref, isKey, name) {
   const open = acctModels?.id === p.id && acctModels.ref === ref;
   pill.classList.toggle("open", open);
   pill.setAttribute("aria-expanded", open ? "true" : "false");
-  pill.onclick = () => { acctModels = open ? null : { id: p.id, ref, chosen: [...own] }; renderProviders(); };
+  pill.onclick = () => { acctModels = open ? null : { id: p.id, ref, chosen: [...own], picks: new Set() }; renderProviders(); };
   if (!open) return [pill, null];
   const box = el("div", "acct-models");
   const chips = el("div", "mchips");
   // served models, and any the account keeps
-  const ids = p.models.filter((m) => m.on).map((m) => m.id);
+  const grouped = isKey && p.keyGroups && !!document.querySelector('#uniClients [aria-current="page"]');
+  const ids = p.models.filter((model) => grouped ? !model.noAPI && (!model.keyIds || model.keyIds.includes(ref)) : model.on).map((model) => model.id);
   const foot = el("div", "acm-foot");
   const save = el("button", "text primary", t("Save"));
   const post = async (allow, msg) => {
     const was = acctModels;
+    const body = accountModelsBody(p, ref, allow);
+    const editor = draft;
+    if (grouped && editor) {
+      savingGroup = editor;
+      const outerSave = box.closest(".editor")?.querySelector(":scope > .bar .primary");
+      if (outerSave) outerSave.disabled = true;
+    }
     acctModels = null;
-    if (!await accountAction("provider/accountmodels", { id: p.id, account: ref, allow }, msg)) { acctModels = was; renderProviders(); }
+    const saved = await accountAction("provider/accountmodels", body, msg);
+    if (savingGroup === editor) savingGroup = null;
+    if (editor !== draft) return;
+    if (!saved) acctModels = was;
+    else if (body.modelPicks && editor) draft.chosen = withGroupPicks(p, body.modelPicks);
+    if (grouped || !saved) renderProviders();
   };
   const draw = () => {
     for (const id of acctModels.chosen) if (!ids.includes(id)) ids.push(id);
@@ -12678,13 +12707,23 @@ function accountModels(p, ref, isKey, name) {
     const tells = modelTells(ids.map((id) => p.models.find((x) => x.id === id) || { id }));
     for (const id of ids) {
       const m = p.models.find((x) => x.id === id);
-      const on = acctModels.chosen.includes(id);
+      const on = acctModels.chosen.includes(id) && (!grouped || !m || m.on || acctModels.picks.has(id));
       const c = el("button", "mchip pick" + (on ? " on" : ""));
+      c.setAttribute("aria-pressed", String(on));
       c.append(el("span", "", m?.name && m.name !== id ? m.name : id));
       const tell = tellTag(tells.get(id));
       if (tell) c.append(tell);
       if (m?.name && m.name !== id) c.title = id;
-      c.onclick = () => { acctModels.chosen = on ? acctModels.chosen.filter((x) => x !== id) : [...acctModels.chosen, id]; draw(); };
+      c.onclick = () => {
+        if (on) {
+          acctModels.chosen = acctModels.chosen.filter((model) => model !== id);
+          acctModels.picks.delete(id);
+        } else {
+          if (!acctModels.chosen.includes(id)) acctModels.chosen.push(id);
+          if (grouped) acctModels.picks.add(id);
+        }
+        draw();
+      };
       chips.append(c);
     }
     if (!ids.length) chips.append(el("span", "hint", t("Pick the provider's models first.")));
@@ -12697,7 +12736,10 @@ function accountModels(p, ref, isKey, name) {
   av.onclick = async () => {
     const was = acctModels, r = await api("provider/keylisted", { id: p.id, account: ref }).catch((e) => (status(e.message, "warn"), null));
     if (acctModels !== was || r === null) return;
-    for (const id of r?.known ? r.models.filter((x) => ids.includes(x)) : ids) if (!was.chosen.includes(id)) was.chosen.push(id);
+    for (const id of r?.known ? r.models.filter((x) => ids.includes(x)) : ids) {
+      if (!was.chosen.includes(id)) was.chosen.push(id);
+      if (grouped) was.picks.add(id);
+    }
     chips.isConnected ? draw() : renderProviders();
   };
   const all = el("button", "text action", t("All models"));
@@ -12894,7 +12936,7 @@ function renderKeyAccounts(p) {
       renderProviders();
       state = await api("state").catch(() => state);
       renderAgents();
-      saidMoved(had ? t("{n} keys added, {m} already there", { n: added, m: had }) : t("{n} keys added — each takes over when the ones before it run out", { n: added }));
+      status(had ? t("{n} keys added, {m} already there", { n: added, m: had }) : t("{n} keys added — each takes over when the ones before it run out", { n: added }), "ok");
     };
     add.onclick = go;
     keys.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) go(); else if (e.key === "Escape") { addingKey = null; renderProviders(); } };
@@ -13474,11 +13516,19 @@ function curlOf(text) {
 // failure was said into a field drawn over.
 const moveSaid = {};
 
+function clientModelPicks(picks) {
+  const modelClient = document.querySelector('#uniClients [aria-current="page"]')?.dataset.uniClient;
+  return modelClient && picks.length ? { modelClient, modelPicks: picks } : {};
+}
+
 async function providerAction(action, body, okMsg, base = "provider/") {
   if (action === "delete" && !await confirmRemoval(providers?.providers.find((p) => p.id === body.id)?.name || body.id,
     "Its saved configuration will be removed. Agents using it may switch to another provider or their default model.")) return false;
   try {
     const was = editing;
+    if (action === "save" && !body.new && body.models && draft?.modelPicks) {
+      Object.assign(body, clientModelPicks(body.models.filter((id) => draft.modelPicks.has(id))));
+    }
     providers = await api(base + action, body);
     dropSigningIn(was); // saved or removed, the editor takes its sign-in with it
     editing = null;
@@ -13489,7 +13539,7 @@ async function providerAction(action, body, okMsg, base = "provider/") {
     renderProviders();
     state = await api("state");
     renderAgents();
-    saidMoved(okMsg);
+    if (okMsg) status(okMsg, "ok");
     return true;
   } catch (e) {
     // a Remove may have gone through before what failed: the list as it is

@@ -2,6 +2,7 @@ package provider
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -152,6 +153,42 @@ func ModelOff(agent string) func(id string) bool {
 	}
 	off := HiddenModels(agent)
 	return func(id string) bool { return off[id] }
+}
+
+func ShowModelPicks(agent, providerID, keyID string, models []string) error {
+	if selected := AgentProvider(agent); selected != "" && selected != providerID {
+		return nil
+	}
+	ids, only := PickedModels(agent)
+	if !only {
+		ids = HiddenModels(agent)
+		if len(ids) == 0 {
+			return nil
+		}
+	}
+	requested := make(map[string]bool, len(models))
+	for _, model := range models {
+		requested[model] = true
+	}
+	listed, _ := ListedFor(agent)
+	before := len(ids)
+	for _, entry := range listed {
+		if entry.Provider.ID != providerID || !requested[entry.Model] || keyID != "" && entry.Provider.routeKey != keyID {
+			continue
+		}
+		if only {
+			ids[entry.ID] = true
+		} else {
+			delete(ids, entry.ID)
+		}
+	}
+	if len(ids) == before {
+		return nil
+	}
+	if only {
+		return SetPickedModels(agent, slices.Collect(maps.Keys(ids)))
+	}
+	return SetHiddenModels(agent, slices.Collect(maps.Keys(ids)))
 }
 
 // SetOnlyPicked switches agent between being shown every model not taken

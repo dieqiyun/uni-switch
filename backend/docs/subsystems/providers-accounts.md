@@ -19,6 +19,12 @@ cached ownership. Unnamed keys use `Key N`, never credentials or masked secrets.
 `Entry.Label` and `Labels` retain Model · Group · Provider even with plain names.
 Clients without a display-name field use the qualified model identifier.
 
+When a user checks a model for one group, `SetAccountModelPicks` also adds it
+to a narrower provider selection if the key can serve it. A fetch does not
+promote all the key's models into the provider selection. The two Save buttons
+keep the editor draft and the saved list in agreement. See
+`TestAPIKeyGroupPicksRespectClientAndKeyOwnership`.
+
 `Resolve` accepts qualified selections only from the current exposed catalog.
 `KeysFor` pins their candidates to the selected fingerprint, and gateway `plan`
 does not add provider fallbacks for these selections. Off, removed, or no longer
@@ -28,7 +34,8 @@ and bare model selections retain ordinary rotation and fallback. This does not
 reactivate the removed routing-group subsystem. See [user guide](../../../docs/api-key-groups.md).
 
 Verification: `TestAPIKeyGroupsHaveIndependentCatalogAndRoutes`,
-`TestAPIKeyGroupRequestsNeverCrossGroups`, and `scripts/qa-source-key-groups.mjs`.
+`TestAPIKeyGroupRequestsNeverCrossGroups`, `TestMultipleKeyGroupsStayAvailableAfterFailures`,
+and `scripts/qa-source-key-groups.mjs`.
 
 > Local distribution: remote gateway sharing, neighbour scanning, model following,
 > remote account management and automatic MCP bridges have been removed.

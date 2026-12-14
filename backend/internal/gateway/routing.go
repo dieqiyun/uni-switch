@@ -1437,6 +1437,9 @@ func (s *Server) restAfterMarked(c candidate, status int, header http.Header, bo
 			return Rest{Why: failRefused, Status: status, By: "off", Until: now}
 		}
 	}
+	if c.p.MultipleKeyGroups() {
+		return Rest{Why: why, Status: status, By: "off", Until: now}
+	}
 	// read before the allowance is asked again below: out of a pool that
 	// counts some models only, the account's others are still in theirs
 	// (Cursor's Auto with Other Models used up)
@@ -1858,7 +1861,7 @@ func modelCooledDown(why string, body []byte) bool {
 // rest after a failure that says nothing of why (RestCapOff) isn't
 // rested, nor its slow starts counted.
 func restSlow(c candidate, now time.Time) (Rest, bool) {
-	if c.p.NoFailRest() {
+	if c.p.NoFailRest() || c.p.MultipleKeyGroups() {
 		return Rest{}, false
 	}
 	id := c.restID()

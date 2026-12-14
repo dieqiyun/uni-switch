@@ -9,6 +9,11 @@ const app=await startIsolated(resolve(root,process.argv[2]||'src-tauri/binaries/
 const checks=[];
 const lower=page=>page.locator('#nav [data-view="sessions"],#nav [data-view="library"],#prefs,#update').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {id:b.id||b.dataset.view,top:r.top,bottom:r.bottom};}));
 async function checkFit(page){
+ assert.ok(await page.locator('.side-foot #prefs .side-l').isVisible(),'Settings has a visible label in the footer');
+ assert.ok(await page.locator('#uniClientsToggle').evaluate(button=>{
+  const label=button.querySelector('span').getBoundingClientRect(),icon=button.querySelector('svg[aria-hidden="true"]')?.getBoundingClientRect();
+  return icon && Math.abs(label.top+label.height/2-icon.top-icon.height/2)<1;
+ }),'the client disclosure arrow is centered on its label');
  const geometry=await page.locator('#uniClients').evaluate(b=>({bottom:b.getBoundingClientRect().bottom,height:b.clientHeight,content:b.scrollHeight,overflow:getComputedStyle(b).overflowY}));
  assert.equal(geometry.overflow,'visible','the client list has no independent scroll area');
  assert.ok(geometry.content<=geometry.height+1,'all client rows fit');
@@ -77,6 +82,14 @@ try{
     assert.equal(await page.locator('#update.uni-update-available').count(),0);
     assert.equal(await page.locator('#updateHide').isVisible(),false);
     await checkDisclosure(page);
+    await page.setViewportSize({width:760,height:480});
+    const short=await lower(page);
+    assert.ok(short.every(button=>button.top>0&&button.bottom<=480),'lower controls fit even when clients overflow');
+    await page.locator('.side-scroll').evaluate(box=>box.scrollTop=box.scrollHeight);
+    assert.deepEqual(await lower(page),short,'scrolling clients leaves Settings in place');
+    await page.locator('#prefs').click();await page.waitForFunction(()=>view==='settings');
+    await page.setViewportSize({width:1120,height:880});
+    await page.locator('[data-uni-client="codex"]').click();
     await page.locator('#update').focus();await page.keyboard.press('Enter');
     await page.waitForFunction(()=>view==='settings'&&setTab==='about');
     const prefs=page.locator('#prefs');
