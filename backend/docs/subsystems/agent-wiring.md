@@ -37,6 +37,14 @@ bare model names with the selection, refuses explicit references to another
 provider, and removes other providers from fallback candidates. The setting
 is per client; clients without a selection retain their existing behavior.
 The Use picker can still list a different provider for the next switch.
+`UseEntries` also offers fetched API models outside old picks. Catalog and
+picker share endpoint, disabled model, retirement and key ownership checks.
+Hidden models and Select none remain excluded. On confirmation `IncludeForUse`
+adds the model to a narrower provider selection and `UseProvider` adds its
+exact reference to the target client's pick list if needed. Failure restores
+both selections. The configured Codex model joins recently used models in
+the first 100 entries of the local catalog. See `TestUseFetchedModelOutsideOldPicks`
+and `scripts/qa-source-model-sync.mjs`.
 
 The client's model menu and counts cover the selected provider. Editing this
 menu preserves the other providers' saved picks and exclusions. The provider
@@ -53,7 +61,7 @@ including Desktop's native third-party deployment/profile and tier/subagent
 model mappings. A failed apply restores the previous selection and client
 fields/connections, reporting any rollback errors. The page shows separate
 CLI/Desktop connection controls and a restart hint; applying never restarts
-either application. Active card borders and disabled In use buttons derive
+either application. Active card borders and Switch model buttons derive
 from persisted state and connection status, including after a page reload.
 
 Regression coverage: `TestUseProviderSwitchesCatalogAndCanSwitchAgain`,

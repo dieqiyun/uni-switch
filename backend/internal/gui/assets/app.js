@@ -10317,11 +10317,16 @@ function renderModels(p) {
   refresh.title = t("Fetch models");
   refresh.onclick = async () => {
     refresh.classList.add("busy");
+    const editorDraft = draft;
     try {
       const r = await api("provider/models", { ...asTyped(), id: p.id });
       status(t("{p}: {n} models", { p: p.name, n: r.count }), "ok");
-      // picks the vendor dropped leave this editor's draft too, or Save put them back
-      if (r.dropped?.length && editing === p.id && draft) draft.chosen = draft.chosen.filter((x) => !r.dropped.includes(x));
+      if (editing === p.id && draft && draft === editorDraft) {
+        const previous = new Set(pickedOf(p));
+        const unchanged = draft.chosen.length === previous.size && draft.chosen.every(id => previous.has(id)) && draft.none === !!p.noModels;
+        if (unchanged && r.provider) draft.chosen = pickedOf(r.provider);
+        else if (r.dropped?.length) draft.chosen = draft.chosen.filter(id => !r.dropped.includes(id));
+      }
       // the redraw keeps the draft and its picks (#464)
       await loadProviders();
     } catch (e) { statusErr(e); refresh.classList.remove("busy"); }

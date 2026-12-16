@@ -84,6 +84,13 @@ func TestCodexModelListKeepsUsedModelsInTheAppsHundred(t *testing.T) {
 	if tag2 == tag {
 		t.Errorf("the ETag %q didn't change with the models used", tag)
 	}
+	previous := CodexSideModel
+	defer func() { CodexSideModel = previous }()
+	CodexSideModel = func() string { return "many/model-129" }
+	got, selectedTag := list()
+	if !slices.Contains(got[:codexcat.AppList], "many/model-129") || selectedTag == tag2 {
+		t.Error("a selected model with no requests must reach the app's first page and change its ETag")
+	}
 }
 
 // The catalog a Codex on another computer reads puts the models that key's

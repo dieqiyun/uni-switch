@@ -4,13 +4,77 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/dieqiyun/uni-switch/backend/internal/catalog"
 	"github.com/dieqiyun/uni-switch/backend/internal/edit"
 	"github.com/dieqiyun/uni-switch/backend/internal/gateway"
 	"github.com/dieqiyun/uni-switch/backend/internal/provider"
 )
+
+func TestUseFetchedModelOutsideOldPicks(t *testing.T) {
+	home, read := codexHome(t, "", "")
+	client := codex(home)
+	if err := client.UseProvider("fake", "fake/m1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := provider.SetOnlyPicked("codex", true); err != nil {
+		t.Fatal(err)
+	}
+	const next = "gpt-6.3-astra"
+	relay := provider.Provider{ID: "relay", Name: "Relay", Key: "qa-basic", Keys: []provider.KeyAccount{{Key: "qa-pro"}}, KeyGroups: true, Chat: "http://127.0.0.1:1/v1", Models: []string{"old"}}
+	basic, pro := provider.KeyID(relay.Key), provider.KeyID("qa-pro")
+	if err := provider.Save(relay); err != nil {
+		t.Fatal(err)
+	}
+	if err := catalog.SaveLive(relay.ID, relay.Chat, []catalog.Model{{ID: "old", Keys: []string{basic, pro}}, {ID: next, Keys: []string{pro}}, {ID: "other", Keys: []string{basic}}, {ID: "blocked", Keys: []string{pro}}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := provider.SetDisabledModels([]string{"relay/blocked"}); err != nil {
+		t.Fatal(err)
+	}
+	want := "relay/~key/" + pro + "/" + next
+	choices := client.ProviderModels("relay")
+	if !slices.ContainsFunc(choices, func(choice Option) bool { return choice.Value == want }) {
+		t.Fatalf("fetched model missing from Use: %v", choices)
+	}
+	for _, invalid := range []string{"relay/~key/" + basic + "/" + next, "relay/~key/" + pro + "/blocked", "relay/~key/" + pro + "/invented"} {
+		if err := client.UseProvider("relay", invalid); err == nil {
+			t.Fatalf("accepted %s", invalid)
+		}
+	}
+	sync := client.Sync
+	client.Sync = func() error { client.Sync = sync; return errors.New("synthetic sync failure") }
+	if err := client.UseProvider("relay", want); err == nil {
+		t.Fatal("failed write succeeded")
+	}
+	stored, err := provider.Find("relay")
+	if err != nil || !slices.Equal(stored.Models, relay.Models) || !provider.ModelOff("codex")(want) || provider.AgentProvider("codex") != "fake" {
+		t.Fatal("failed switch changed saved choices")
+	}
+	if err := client.UseProvider("relay", want); err != nil {
+		t.Fatal(err)
+	}
+	shown, _ := provider.CatalogFor("codex")
+	if len(shown) != 1 || shown[0].ID != want || !strings.Contains(read(), want) || provider.ModelOff("codex")("fake/m1") {
+		t.Fatalf("wrong Codex choices %v", provider.Labels(shown))
+	}
+	stored, err = provider.Find("relay")
+	if err != nil || !slices.Equal(stored.Models, []string{"old", next}) {
+		t.Fatal("did not preserve old selection alongside the new model")
+	}
+	if err := provider.SetOnlyPicked("codex", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := provider.SetHiddenModels("codex", []string{want}); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.UseProvider("relay", want); err == nil {
+		t.Fatal("Use restored an explicitly hidden model")
+	}
+}
 
 func TestUseProviderFailedWriteRestoresPreviousSelection(t *testing.T) {
 	home, read := codexHome(t, "", "")

@@ -2385,8 +2385,18 @@ func codexMerged(own []any, cached bool) []any {
 	// the Codex app and its VS Code extension read the first 100 alone:
 	// hidden ones go last, and Codex's own and the ones the user uses are
 	// among the 100, wherever the user's order put them (maiya on Discord)
-	codexcat.FitOwn(all, usage.CodexUsed(), func(slug string) bool { return mine[slug] })
+	codexcat.FitOwn(all, codexMenuModels(), func(slug string) bool { return mine[slug] })
 	return all
+}
+
+func codexMenuModels() []string {
+	used := usage.CodexUsed()
+	if CodexSideModel != nil && !codexOwnOnly() {
+		if selected := CodexSideModel(); selected != "" {
+			return append([]string{selected}, used...)
+		}
+	}
+	return used
 }
 
 // modelsEtag is the X-Models-Etag of a backend reply as Codex should read
@@ -2413,7 +2423,7 @@ func codexListTag() string {
 	}
 	// with the models Codex used, which codexcat.Fit brings to the top
 	tag := provider.CodexListTag()
-	if used := usage.CodexUsed(); len(used) > 0 {
+	if used := codexMenuModels(); len(used) > 0 {
 		tag += "." + codexcat.UsedTag(used)
 	}
 	return tag

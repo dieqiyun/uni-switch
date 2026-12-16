@@ -3,6 +3,8 @@ package agent
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 
@@ -16,11 +18,8 @@ var usingProvider sync.Mutex
 // catalog restriction, so switching to another provider remains possible.
 func (a *Agent) ProviderModels(id string) []Option {
 	out := []Option{}
-	off := provider.ModelOff(a.ListsFor())
-	for _, e := range provider.CatalogOf(a.ListsFor()) {
-		if e.Provider.ID == id && !off(e.ID) {
-			out = append(out, Option{Value: e.ID, Ref: e.ID, Label: e.Label(), Context: e.Context})
-		}
+	for _, e := range provider.UseEntries(a.ListsFor(), id) {
+		out = append(out, Option{Value: e.ID, Ref: e.ID, Label: e.Label(), Context: e.Context})
 	}
 	return out
 }
@@ -31,14 +30,9 @@ func (a *Agent) ProviderModels(id string) []Option {
 func (a *Agent) UseProvider(id, model string) (err error) {
 	usingProvider.Lock()
 	defer usingProvider.Unlock()
-	valid := false
-	for _, o := range a.ProviderModels(id) {
-		if o.Ref == model {
-			valid = true
-			break
-		}
-	}
-	if !valid {
+	entries := provider.UseEntries(a.ListsFor(), id)
+	index := slices.IndexFunc(entries, func(e provider.Entry) bool { return e.ID == model })
+	if index < 0 {
 		return fmt.Errorf("%s: select an enabled model from provider %s", a.Name, id)
 	}
 	targets := []*Agent{a}
@@ -58,11 +52,24 @@ func (a *Agent) UseProvider(id, model string) (err error) {
 		provider string
 		wired    bool
 		values   map[string]string
+		picks    []string
+	}
+	undo, err := provider.IncludeForUse(entries[index])
+	if err != nil {
+		return err
 	}
 	var saved []before
 	defer func() {
 		if err == nil {
 			return
+		}
+		for _, old := range saved {
+			if old.picks != nil {
+				err = errors.Join(err, provider.SetPickedModels(old.a.ListsFor(), old.picks))
+			}
+		}
+		if undo != nil {
+			err = errors.Join(err, undo())
 		}
 		for i := len(saved) - 1; i >= 0; i-- {
 			old := saved[i]
@@ -82,7 +89,14 @@ func (a *Agent) UseProvider(id, model string) (err error) {
 		}
 	}()
 	for _, target := range targets {
-		saved = append(saved, before{target, provider.AgentProvider(target.ListsFor()), target.Wired(), target.Values()})
+		saved = append(saved, before{a: target, provider: provider.AgentProvider(target.ListsFor()), wired: target.Wired(), values: target.Values()})
+		if picked, only := provider.PickedModels(target.ListsFor()); only && !picked[model] {
+			previous := slices.AppendSeq([]string{}, maps.Keys(picked))
+			if err = provider.SetPickedModels(target.ListsFor(), append(previous, model)); err != nil {
+				return err
+			}
+			saved[len(saved)-1].picks = previous
+		}
 		if err = provider.SetAgentProvider(target.ListsFor(), id); err != nil {
 			return err
 		}

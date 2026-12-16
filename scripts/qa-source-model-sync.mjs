@@ -10,11 +10,13 @@ const app = await startIsolated(resolve(root, process.argv[2] || 'src-tauri/bina
 let expanded = false;
 const upstream = createServer((request, response) => {
   const premium = request.headers.authorization === 'Bearer qa-premium';
-  const models = ['qa-old', premium ? 'qa-pro' : 'qa-basic'];
-  if (expanded) models.push('qa-new');
+  const large = request.headers.authorization === 'Bearer qa-large';
+  const models = large ? [...original] : ['qa-old', premium ? 'qa-pro' : 'qa-basic'];
+  if (expanded) models.push(...(large ? ['gpt-6.3-astra', 'qa-future'] : ['qa-new']));
   response.setHeader('Content-Type', 'application/json');
   response.end(JSON.stringify({data: models.map(id => ({id}))}));
 });
+const original = Array.from({length: 129}, (_, index) => `qa-model-${index}`);
 let browser;
 try {
   await new Promise(ready => upstream.listen(0, '127.0.0.1', ready));
@@ -93,8 +95,42 @@ try {
   assert.equal(groupWrites, 2);
   assert.ok(zcode().some(name => name.includes('qa-pro · Premium')));
   assert.ok(readFileSync(resolve(directory, 'config.json'), 'utf8').includes('qa-pro · Premium'));
+  const card = provider => page.locator(`.provider[data-id="${provider}"]`);
+  const choose = async (provider, model) => {
+    await card(provider).locator('.uni-use').click();
+    const picker = page.locator('#uniProviderModel');
+    await picker.selectOption(model, {timeout: 5000});
+    await page.locator('.uni-provider-pick .primary').click();
+    await picker.waitFor({state: 'detached'});
+    await app.wait(() => codex().slice(0, 100).includes(model), 10000);
+  };
+  const pro = `${id}/~key/${premium.id}/qa-pro`;
+  await choose(id, pro);
+  assert.deepEqual(codex().sort(), [old, `${id}/~key/${basic.id}/qa-basic`, pro].sort());
+  await post('agent-models/codex', {only: false});
+  expanded = false;
+  const large = 'qa-large';
+  const added = await post('provider/save', {id: large, name: large, new: true, key: 'qa-large', keyGroups: true,
+    chat: `http://127.0.0.1:${upstream.address().port}/v1`, models: original});
+  const prefix = `${large}/~key/${added.providers.find(item => item.id === large).keyList[0].id}/`;
+  await post('agents/use-provider/codex', {provider: large, model: prefix + original[0]});
+  await page.reload();
+  await page.waitForFunction(() => !!providers);
+  await page.locator('[data-uni-client="codex"]').click();
+  expanded = true;
+  await card(large).locator('.uni-edit').click();
+  await page.locator('.editor .models .fetch-models').click();
+  const astra = 'gpt-6.3-astra';
+  const chip = page.locator(`.editor .models [data-model="${astra}"]`);
+  await chip.waitFor();
+  assert.equal(await chip.getAttribute('aria-pressed'), 'true');
+  await save();
+  await app.wait(() => codex().includes(prefix + astra) && codex().includes(prefix + 'qa-future'), 10000);
+  await choose(large, prefix + astra);
+  assert.equal(codex().length, original.length + 2);
+  assert.ok(readFileSync(resolve(app.home, '.codex/config.toml'), 'utf8').includes(`model = "${prefix}${astra}"`));
   assert.deepEqual(errors, []);
-  console.log('ZCode and Codex model sync passed with both save buttons');
+  console.log('ZCode and Codex sync, restricted picks and switching within a refreshed 131-model provider passed');
 } finally {
   await browser?.close();
   upstream.close();
