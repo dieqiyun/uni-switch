@@ -2,12 +2,89 @@ package provider
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/dieqiyun/uni-switch/backend/internal/settings"
 )
+
+func TestKeyGroupRefreshFollowsFullList(t *testing.T) {
+	for _, mode := range []string{"all", "default", "subset", "none", "rule"} {
+		t.Run(mode, func(t *testing.T) {
+			autolistHome(t)
+			var old []string
+			for index := range manyModels + 3 {
+				old = append(old, fmt.Sprintf("qa-%02d", index))
+			}
+			server := newRelayList(t, old...)
+			relay := Provider{ID: "relay", Name: "Relay", Key: "qa-basic", KeyGroups: true, Chat: server.srv.URL + "/v1"}
+			switch mode {
+			case "all":
+				relay.Models = old
+			case "subset":
+				relay.Models = old[:1]
+			case "none":
+				relay.NoModels = true
+			case "rule":
+				relay.Models, relay.AutoInclude = old, []string{"gpt-*"}
+			}
+			if err := Save(relay); err != nil {
+				t.Fatal(err)
+			}
+			refetchRelay(t, relay.ID)
+			server.set(append(slices.Clone(old), "gpt-6.3-astra", "qa-next")...)
+			refetchRelay(t, relay.ID)
+			served := servedIDs(t, relay.ID)
+			if mode == "none" || mode == "subset" {
+				if !slices.Equal(served, relay.Models) {
+					t.Fatalf("explicit selection changed: %v", served)
+				}
+			} else if mode == "rule" {
+				if !slices.Contains(served, "gpt-6.3-astra") || slices.Contains(served, "qa-next") {
+					t.Fatalf("inclusion rule ignored: %v", served)
+				}
+			} else if len(served) != len(old)+2 || !slices.Contains(served, "gpt-6.3-astra") || !slices.Contains(served, "qa-next") {
+				t.Fatalf("missing refreshed models: %v", served)
+			}
+			if mode == "all" {
+				if err := SetModels(relay.ID, old); err != nil {
+					t.Fatal(err)
+				}
+				refetchRelay(t, relay.ID)
+				if got := servedIDs(t, relay.ID); !slices.Equal(got, old) {
+					t.Fatalf("explicitly unchecked additions came back: %v", got)
+				}
+			}
+		})
+	}
+}
+
+func TestLegacyKeyGroupRefreshUsesPreviousList(t *testing.T) {
+	prefillHome(t)
+	lists := &relayLists{by: map[string][]string{"qa-basic": {"old", "basic"}, "qa-pro": {"old", "pro"}}}
+	server := lists.serve(t)
+	p := Provider{ID: "relay", Name: "Relay", Chat: server.URL + "/v1", Key: "qa-basic", Keys: []KeyAccount{{Key: "qa-pro"}}, KeyGroups: true, Models: []string{"old", "basic", "pro"}}
+	if err := Save(p); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.fetch(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	lists.set("qa-pro", "old", "pro", "gpt-6.3-astra")
+	refetchRelay(t, p.ID)
+	entries, _ := CatalogFor("codex")
+	var matches []string
+	for _, e := range entries {
+		if e.Model == "gpt-6.3-astra" {
+			matches = append(matches, e.ID)
+		}
+	}
+	if !slices.Equal(matches, []string{"relay/~key/" + KeyID("qa-pro") + "/gpt-6.3-astra"}) {
+		t.Fatalf("wrong group for newly listed model: %v", matches)
+	}
+}
 
 func TestAPIKeyGroupPicksRespectClientAndKeyOwnership(t *testing.T) {
 	prefillHome(t)

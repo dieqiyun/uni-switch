@@ -11,6 +11,11 @@ Manual switches, allowed models and configured spending limits still apply.
 `TestMultipleKeyGroupsStayAvailableAfterFailures` covers this behavior.
 See [named key groups](providers-accounts.md#named-api-key-groups).
 
+With a ChatGPT sign-in, `codexMenuModels` includes the selected relay model
+before its first request. The merged list and its ETag use the same set.
+The key-specific catalog continues to use only that key's own history.
+See `TestCodexModelListKeepsUsedModelsInTheAppsHundred`.
+
 ## Invalid request bodies
 
 After bounded decoding, `jsonEnvelope` accepts a UTF-8 BOM and trailing NUL

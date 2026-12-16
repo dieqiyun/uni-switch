@@ -54,24 +54,31 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert.deepEqual(errors, []);
       const card = id => page.locator(`.row.provider[data-id="${id}"]`);
       await card("a").waitFor();
-      assert.equal(await card("a").locator(".uni-use").isDisabled(), true);
+      const active = async id => {
+        const button = card(id).locator(".uni-use");
+        assert.equal(await card(id).evaluate(row => row.classList.contains("uni-provider-active")), true);
+        assert.equal(await button.isEnabled(), true);
+        assert.equal(await button.textContent(), await page.evaluate(() => t("Switch model")));
+      };
+      await active("a");
       await card("b").locator(".uni-use").click();
       await page.locator(".uni-provider-pick .primary").click();
       await page.waitForFunction(() => document.querySelector('.row.provider[data-id="b"]')?.classList.contains("uni-provider-active"));
       assert.equal(await card("a").locator(".uni-use").isEnabled(), true);
-      assert.equal(await card("b").locator(".uni-use").isDisabled(), true);
+      await active("b");
       // State survives a full reload, rather than only a click-local flag.
       await page.evaluate(() => loadUpstream());
       await page.reload();
       await page.evaluate(() => show("providers"));
       await card("b").waitFor();
-      assert.equal(await card("b").locator(".uni-use").isDisabled(), true);
+      await active("b");
       await page.locator('[data-uni-client="claude"]').click();
       assert.match(await page.locator("#uniClientControls").innerText(), /Claude Code CLI/);
       assert.match(await page.locator("#uniClientControls").innerText(), /Claude Desktop/);
       await card("b").locator(".uni-use").click();
       await page.locator(".uni-provider-pick .primary").click();
-      await page.waitForFunction(() => document.querySelector('.row.provider[data-id="b"] .uni-use')?.disabled);
+      await page.waitForFunction(() => document.querySelector('.row.provider[data-id="b"]')?.classList.contains("uni-provider-active"));
+      await active("b");
       assert.deepEqual(posts, [
         { path: "/api/agents/use-provider/codex", provider: "b", model: "b/m1" },
         { path: "/api/agents/use-provider/claude", provider: "b", model: "b/m1" },

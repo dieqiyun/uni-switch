@@ -301,7 +301,11 @@ func codexIn(at place) *Agent {
 	// Codex takes on a switch to it. The models Codex used are among the
 	// first 100, which is all the Codex app reads (codexcat.Fit).
 	list := func() []byte {
-		return codexcat.CatalogUsed(uniSwitchModels("codex"), get("model_reasoning_effort"), usage.CodexUsed())
+		used := usage.CodexUsed()
+		if selected := get("model"); selected != "" {
+			used = append([]string{selected}, used...)
+		}
+		return codexcat.CatalogUsed(uniSwitchModels("codex"), get("model_reasoning_effort"), used)
 	}
 	ownList := func() []byte {
 		cur, _ := edit.Read(catalogPath)

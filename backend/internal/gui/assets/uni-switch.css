@@ -108,7 +108,7 @@ html.uni-switch #providers, html.uni-switch #offProviders { display:flex; flex-d
 html.uni-switch .row.provider { display:grid; grid-template-columns:36px minmax(0,1fr) auto auto; align-items:center; gap:14px 12px; min-height:0; border:1px solid var(--line); border-radius:12px; padding:18px; margin:0; background:var(--card); cursor:default; }
 html.uni-switch .row.provider:hover, html.uni-switch .row.provider.selected { border-color:var(--muted); background:var(--card); }
 html.uni-switch .row.provider.uni-provider-active { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
-html.uni-switch .uni-provider-active .uni-use:disabled { opacity:1; background:var(--pill); color:var(--fg); border:1px solid var(--accent); }
+html.uni-switch .uni-provider-active .uni-use { background:var(--pill); color:var(--fg); border:1px solid var(--accent); }
 html.uni-switch .uni-client-target { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 html.uni-switch .uni-desktop-hint { flex-basis:100%; margin:0; color:var(--muted); font-size:12px; line-height:1.6; }
 html.uni-switch .modal .uni-provider-pick > .ebody { grid-template-columns:minmax(0,1fr); gap:7px; }

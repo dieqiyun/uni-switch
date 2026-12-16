@@ -30,6 +30,7 @@ if (window.bootPrefs?.uniSwitch) (() => {
     "Model configuration":["模型配置","模型設定","モデル設定","Modelleinstellungen"],
     "Use →":["使用 →","使用 →","使用 →","Verwenden →"],
     "In use":["使用中","使用中","使用中","In Verwendung"],
+    "Switch model":["切换模型","切換模型","モデルを変更","Modell wechseln"],
     "Use in CLI and Desktop":["同时应用到 CLI 和桌面版","同時套用到 CLI 與桌面版","CLI とデスクトップに適用","Für CLI und Desktop verwenden"],
     "Applies to Claude Code CLI and Claude Desktop. Restart Claude Desktop to load its new configuration.":["将同时配置 Claude Code CLI 和 Claude 桌面版。请重启 Claude 桌面版以载入新配置。","將同時設定 Claude Code CLI 和 Claude 桌面版。請重新啟動 Claude 桌面版以載入新設定。","Claude Code CLI と Claude Desktop を設定します。新しい設定を読み込むには Claude Desktop を再起動してください。","Konfiguriert Claude Code CLI und Claude Desktop. Claude Desktop neu starten, um die neue Konfiguration zu laden."],
     "{client} uses {provider}":["{client} 已使用 {provider}","{client} 已使用 {provider}","{client} は {provider} を使用します","{client} verwendet {provider}"],
@@ -224,9 +225,9 @@ if (window.bootPrefs?.uniSwitch) (() => {
       const current=providerInUse(p);
       row.classList.toggle("uni-provider-active",current);
       const use=actions.querySelector(".uni-use");
-      use.textContent=t(current?"In use":"Use →");
-      use.disabled=!!p.off||current;
-      if(current)use.setAttribute("aria-label",t("In use")+" · "+p.name);
+      use.textContent=t(current?"Switch model":"Use →");
+      use.disabled=!!p.off;
+      if(current)use.setAttribute("aria-label",use.textContent+" · "+p.name);
       const modelFieldHere=agent?.fields?.find(f=>f.key==="model");
       const currentAgent=p.agents.find(a=>a.id===selected&&a.current);
       const chosen=currentAgent?.model;
@@ -314,6 +315,7 @@ if (window.bootPrefs?.uniSwitch) (() => {
         }catch(error){statusErr(error);apply.disabled=false;cancel.disabled=false;choose.disabled=false;}
       });
       bar.append(cancel,apply);ed.append(bar);
+      if($("#modal").classList.contains("out"))await closeModal();
       const currentTrigger=trigger.isConnected?trigger:document.querySelector(`[data-focus-key="${CSS.escape(trigger.dataset.focusKey)}"]`);
       if(client!==selected || !currentTrigger || currentTrigger.disabled || !$("#modal").hidden)return;
       currentTrigger.focus(NO_SCROLL);confirmAsk=ed;openModal(ed);choose.focus(NO_SCROLL);

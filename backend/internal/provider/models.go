@@ -304,21 +304,29 @@ func (p Provider) refetch(ctx context.Context) ([]catalog.Model, []string, map[s
 		return ms, nil, nil, err
 	}
 	before := liveIDs(p.ID)
+	followFull := p.KeyGroups && len(p.Models) > 0 && len(p.AutoInclude) == 0
+	var baseline []catalog.Model
+	if followFull && len(p.PickedFrom) == 0 && len(before) > 0 {
+		baseline, _, _ = catalog.Live(p.ID)
+	}
 	marks := keyMarks(p.ID)
 	ms, err := p.fetch(ctx)
-	if err == nil {
-		// each key's own models follow what its list gained and lost
-		// (key_models_refresh.go)
-		refreshKeyModels(p.ID, marks, keyMarks(p.ID))
+	if err != nil {
+		return ms, nil, before, err
 	}
-	if err == nil && p.listsDecisions() {
-		// OpenRouter's decision models, listed apart from its chat ones
+	if followFull {
+		if len(before) == 0 {
+			baseline, _, _ = catalog.Live(p.ID)
+		}
+		if err := p.refreshFullSelection(baseline, ms); err != nil {
+			return ms, nil, before, err
+		}
+	}
+	refreshKeyModels(p.ID, marks, keyMarks(p.ID))
+	if p.listsDecisions() {
 		if _, derr := p.fetchDecide(p.Via(ctx)); derr != nil {
 			log.Println(p.ID + ": " + derr.Error())
 		}
-	}
-	if err != nil {
-		return ms, nil, before, err
 	}
 	if len(before) == 0 {
 		// nothing to drop against, but a pick set aside comes back
@@ -338,6 +346,47 @@ func (p Provider) refetch(ctx context.Context) ([]catalog.Model, []string, map[s
 		log.Println(p.ID + ": " + derr.Error())
 	}
 	return ms, dropped, before, nil
+}
+
+// A provider can be saved before its first live list. Only a complete
+// selection of that list (or of a legacy provider's last list) follows new
+// arrivals. Persist additions so unticking them is a real change on Save.
+func (p Provider) refreshFullSelection(baseline, current []catalog.Model) error {
+	if len(current) == 0 {
+		return nil
+	}
+	from := p.PickedFrom
+	if len(baseline) > 0 {
+		picked := make(map[string]bool, len(p.Models))
+		for _, id := range p.Models {
+			picked[id] = true
+		}
+		from = nil
+		for _, model := range p.ids().list(baseline) {
+			if !picked[model.ID] {
+				return nil
+			}
+			from = append(from, model.ID)
+		}
+	}
+	selection := p
+	selection.PickedFrom = from
+	models := selection.PicksOf(p.ids().list(current))
+	if slices.Equal(from, p.PickedFrom) && len(models) == len(p.Models) {
+		return nil
+	}
+	f, err := read()
+	if err != nil {
+		return err
+	}
+	for index := range f.Providers {
+		saved := &f.Providers[index]
+		if saved.ID == p.ID && slices.Equal(saved.Models, p.Models) && slices.Equal(saved.PickedFrom, p.PickedFrom) {
+			saved.Models, saved.PickedFrom = models, from
+			return store(f)
+		}
+	}
+	return nil
 }
 
 // liveIDs are the ids of every model in the provider's fetched list.
@@ -1704,7 +1753,11 @@ func (p Provider) ExposedOf(avail []catalog.Model) []catalog.Model {
 	if p.BestInFamily {
 		avail = catalog.BestInFamily(avail)
 	}
-	// another uni-switch's list is already the models its user exposed
+	if p.KeyGroups && p.ownList() && !p.BestInFamily && len(p.AutoInclude) == 0 {
+		if _, fetched := p.Fetched(); fetched {
+			return avail
+		}
+	}
 	if len(avail) <= manyModels {
 		return avail
 	}
@@ -3060,17 +3113,20 @@ func entriesOf(of func(Provider) bool, off func(pid, model string) bool) []Entry
 		if !of(p) || p.DecideOnly() { // a dedicated decision API only routes
 			continue
 		}
-		for _, m := range p.Exposed() {
-			if off(p.ID, m.ID) { // the user turned it off (#1867)
-				continue
-			}
-			if !p.isDecision(m) && (p.MultipleKeyGroups() || !gone[p.ID+"/"+m.ID]) {
-				if p.KeyGroups {
-					out = append(out, keyGroupEntries(p, m, s)...)
-				} else {
-					out = append(out, entryFor(p, m, s))
-				}
-			}
+		out = appendModelEntries(out, p, p.Exposed(), off, gone, s)
+	}
+	return out
+}
+
+func appendModelEntries(out []Entry, p Provider, models []catalog.Model, off func(string, string) bool, gone map[string]bool, s settings.Settings) []Entry {
+	for _, m := range models {
+		if off(p.ID, m.ID) || p.isDecision(m) || !p.MultipleKeyGroups() && gone[p.ID+"/"+m.ID] {
+			continue
+		}
+		if p.KeyGroups {
+			out = append(out, keyGroupEntries(p, m, s)...)
+		} else {
+			out = append(out, entryFor(p, m, s))
 		}
 	}
 	return out

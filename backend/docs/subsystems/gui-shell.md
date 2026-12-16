@@ -12,6 +12,16 @@ with no binding generator and no bundler. `magpie web` serves the same page
 to a browser for a machine with no desktop. Package `internal/gui` hosts all
 three.
 
+## Updating a provider's models
+
+When the form's selection is unchanged, `renderModels` takes the updated
+picks from the fetch response before redrawing the editor. An edited draft
+keeps its changes, minus dropped models. A late response cannot replace a
+different draft. The active provider's Switch model button opens the same
+picker as Use, waiting for a closing editor to finish. The isolated browser
+test `scripts/qa-source-model-sync.mjs` checks the saved catalog, both key
+group save buttons, and switching to a model beyond the first 100.
+
 ## Provider speed control
 
 `drawEditor` places a three-way ChatGPT speed control in Advanced for

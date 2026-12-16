@@ -50,6 +50,15 @@ cached ownership. Unnamed keys use `Key N`, never credentials or masked secrets.
 `Entry.Label` and `Labels` retain Model · Group · Provider even with plain names.
 Clients without a display-name field use the qualified model identifier.
 
+`refreshFullSelection` records the first successful chat list for grouped
+keys saved with every model selected. For an older selection missing its
+baseline, it compares against the previous live list before accepting new
+models. Persisting the additions lets a subsequent Save deselect them.
+`ExposedOf` keeps the complete fetched default for grouped keys without a
+family filter or inclusion rules. A subset and Select none survive refresh.
+`TestKeyGroupRefreshFollowsFullList` and `TestLegacyKeyGroupRefreshUsesPreviousList`
+cover the default, full, partial, empty and multiple-key cases.
+
 When a user checks a model for one group, `SetAccountModelPicks` also adds it
 to a narrower provider selection if the key can serve it. A fetch does not
 promote all the key's models into the provider selection. The two Save buttons
