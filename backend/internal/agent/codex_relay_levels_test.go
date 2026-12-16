@@ -15,8 +15,13 @@ import (
 
 func TestCodexAstraCatalog(t *testing.T) {
 	home, config := codexHome(t, "", "[desktop]\nenabled-reasoning-efforts = [\"high\"] # mine\n")
+	visionOff(t)
 	const id = "gpt-6.3-astra"
 	if err := provider.Save(provider.Provider{ID: "relay", Name: "Relay", Key: "test", Responses: "http://127.0.0.1:1/v1", Models: []string{id}}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(home, ".codex", "uni-switch-models.json")
+	if err := os.WriteFile(path, []byte(`{"models":[{"slug":"relay/gpt-6.3-astra","input_modalities":["text"],"supports_parallel_tool_calls":false,"custom_setting":"kept"}]}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := codex(home).Fields[0].Set("relay/" + id); err != nil {
@@ -28,6 +33,9 @@ func TestCodexAstraCatalog(t *testing.T) {
 	var list struct {
 		Models []struct {
 			Slug        string
+			Inputs      []string                  `json:"input_modalities"`
+			Description string                    `json:"description"`
+			Parallel    bool                      `json:"supports_parallel_tool_calls"`
 			Version     string                    `json:"multi_agent_version"`
 			AgentEffort string                    `json:"multi_agent_reasoning_effort"`
 			Levels      []struct{ Effort string } `json:"supported_reasoning_levels"`
@@ -39,13 +47,19 @@ func TestCodexAstraCatalog(t *testing.T) {
 			} `json:"model_messages"`
 		} `json:"models"`
 	}
-	raw := readFile(filepath.Join(home, ".codex", "uni-switch-models.json"))
+	raw := readFile(path)
+	if !strings.Contains(raw, `"custom_setting"`) {
+		t.Fatal("unrelated catalog setting lost")
+	}
 	if err := json.Unmarshal([]byte(raw), &list); err != nil {
 		t.Fatal(err)
 	}
 	for _, m := range list.Models {
 		if m.Slug != "relay/"+id {
 			continue
+		}
+		if !slices.Equal(m.Inputs, []string{"text", "image"}) || !m.Parallel || strings.Contains(m.Description, "text only") {
+			t.Errorf("Astra inputs %v, parallel %v, description %q", m.Inputs, m.Parallel, m.Description)
 		}
 		var efforts []string
 		for _, l := range m.Levels {

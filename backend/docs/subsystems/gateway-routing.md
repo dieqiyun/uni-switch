@@ -2011,39 +2011,30 @@ Covered by `TestSearchMCPServesWebSearch`, `TestSearchMCPWithNoSearcher`,
 
 ## A model that turns an image away
 
-Whether a model sees is its provider's list's word (`ImageInput`), else
-the served entry's (`blindTo`), and a list that says nothing takes
-models.dev's modalities for the model (`catalog.SeesImages`). A list's
-modalities are read as models.dev words them (`catalog.Kinds`): OpenCode
-Go's `/models` names media types (`image/jpeg`, `video/mp4`,
-`application/pdf`), which read word for word held no `image`, so every
-Go model was text-only (zeo9901 on Discord); a list saved that way is
-mended when read (`mendKinds`). A relay's
-copy of a model can take text only where models.dev says it sees: xyenon
-(Discord) picked provider-1/DeepSeek-V4.1-Flash in pi with Image
-recognition set, magpie sent it the raw image, DeepSeek answered 400
-"unknown variant `image_url`", and since that reads as a shape refusal
-(`shapeWords`) the request went on to the fallback, the same model at
-provider-2, which sees. The image was never described.
+The gateway sends the original image to the requested chat model first,
+including when a relay omits image metadata or lists only text. An explicit
+[opt-out](providers-accounts.md#client-image-preferences) uses `seenBody`
+when a describer is available. Otherwise `textOnlyBody` rejects new user
+images and omits historical and tool images. The OpenAI-compatible list
+and detail endpoints also advertise tools, parallel calls and structured
+output. See `TestClientImageDefaults`, `TestCodexNativeImageDefaults` and
+`TestUnknownModelGetsOriginalImageBeforeDescription`.
 
 A 400, 415 or 422 whose words say images aren't taken (`imageRefused`:
 unknown variant image_url/input_image/image, OpenAI's "only supported by
 certain models", OpenRouter's "no endpoints found that support image",
 vLLM's "not a multimodal model", 不支持图片 and the like) now marks the
-model blind for the server's run (`refuseSight`, `Server.blind`;
-`blindTo` checks it first). With a describer (`seer`), the same candidate
-is asked again at once with the images described (`seenBody`, or the
-group's `seenGroup`; the try's failure is `failSight`), before any
-fallback or other member, and later requests are described up front, for
-a direct pick and a group alike. The pick and the describer the user set
-win over another provider's copy of the model.
+model blind for the server's run (`refuseSight`, `Server.blind`). With a
+describer (`seer`), the same candidate is asked again at once with the
+images described (`seenBody`, `failSight`) before fallback. Later requests
+check `sightRefused` to use the description up front.
 
 With no describer (Image recognition off, or nothing that sees), going on
 to a candidate whose copy sees is the only way to answer, so that is kept
 on purpose (`TestRefusedImageWithNoDescriberGoesToOneThatSees`).
 
-Covered by `TestPickedModelThatRefusesAnImageIsGivenItDescribed` (direct,
-user group and auto group, over Chat, Responses and Messages) and
+Covered by `TestPickedModelThatRefusesAnImageIsGivenItDescribed` (over
+Chat, Responses and Messages in [client_capabilities_test.go](../../internal/gateway/client_capabilities_test.go)) and
 `TestImageRefused`
 ([`vision_refused_test.go`](../../internal/gateway/vision_refused_test.go)).
 

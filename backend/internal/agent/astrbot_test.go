@@ -232,11 +232,7 @@ func TestAstrBot(t *testing.T) {
 	if k2 == nil || vision == nil || models["deepseek/deepseek-chat"] == nil {
 		t.Fatalf("models: %v", models)
 	}
-	// k2 takes images only when uni-switch describes them to it
-	k2mods := []any{"text", "tool_use"}
-	if provider.Described != nil && provider.Described() {
-		k2mods = []any{"text", "image", "tool_use"}
-	}
+	k2mods := []any{"text", "image", "tool_use"}
 	if k2["provider_source_id"] != "uni-switch" || k2["model"] != "kimi/k2" || k2["max_context_tokens"] != float64(262144) ||
 		!reflect.DeepEqual(k2["modalities"], k2mods) || !reflect.DeepEqual(k2["custom_extra_body"], map[string]any{}) {
 		t.Fatalf("k2: %v", k2)

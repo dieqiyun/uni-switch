@@ -61,11 +61,8 @@ type searchForKey struct{}
 type CallFor struct {
 	Agent string `json:"agent"`
 	Model string `json:"model"`
-	// Unknown, on an image's description, is that the model was counted
-	// text-only because nothing uni-switch knows says whether it sees images
-	// (blindTo), not because its list or the user says it takes text only.
-	// The Routing view says which, so a user whose model does see knows
-	// to say so (#1287).
+	// Unknown identifies older records where missing capability metadata
+	// caused an image to be described before trying the selected model.
 	Unknown bool `json:"unknown,omitempty"`
 	// Missing, on an image's description, is the Image recognition model
 	// the user picked in Settings that uni-switch can't find any more: the

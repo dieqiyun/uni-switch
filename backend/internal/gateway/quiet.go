@@ -27,7 +27,7 @@ import (
 )
 
 // quietTo is whether pid/model is known not to think: uni-switch has a word on
-// it, and that word says no reasoning. Like blindTo, it asks the served
+// it, and that word says no reasoning. It asks the served
 // entry, so a provider kept unlisted still answers.
 func quietTo(pid, model string) bool {
 	e, ok := provider.ServedEntryOf(pid + "/" + model)

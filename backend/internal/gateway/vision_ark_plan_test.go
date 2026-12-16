@@ -14,8 +14,7 @@ import (
 // models.dev's resellers disagree on doubao-seed-2.1-pro, so uni-switch took
 // it for text-only and had another model describe every image before Ark
 // was asked. Ark's own list says it sees: its image goes to it as sent, and
-// the describer isn't asked. A plan model that is text-only
-// (deepseek-v4-pro) still has its image described.
+// the describer isn't asked. An explicit opt-out still uses a description.
 func TestArkPlanModelThatSeesIsSentTheImage(t *testing.T) {
 	s, u := eyed(t)
 	up := strings.TrimSuffix(mustFind(t, "probe").Chat, "/v1")
@@ -27,6 +26,7 @@ func TestArkPlanModelThatSeesIsSentTheImage(t *testing.T) {
 	if err := catalog.SaveLive("volcengine", up+"/api/coding/v3", []catalog.Model{{ID: "doubao-seed-2.1-pro", ImageInput: &sees}, {ID: "glm-5.3-flash", ImageInput: &sees}, {ID: "deepseek-v4-pro"}}); err != nil {
 		t.Fatal(err)
 	}
+	disableDirectImages(t, "volcengine/deepseek-v4-pro")
 	for _, model := range []string{"doubao-seed-2.1-pro", "glm-5.3-flash", "deepseek-v4-pro"} {
 		body := `{"model":"volcengine/` + model + `","input":[{"role":"user","content":[{"type":"input_text","text":"read"},{"type":"input_image","image_url":"data:image/png;base64,aGVsbG8="}]}]}`
 		rec := httptest.NewRecorder()

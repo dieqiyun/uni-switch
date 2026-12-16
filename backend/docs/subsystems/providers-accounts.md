@@ -1,5 +1,18 @@
 # Providers and accounts
 
+## Client image preferences
+
+`CatalogOf` applies `ClientImages` to copies used by clients, including
+model details and API key groups. The preference key is the provider and
+the underlying model ID. A missing preference allows direct image input,
+even for a relay listing text alone. `SetModelImage` preserves an explicit
+choice even if it matches today's relay metadata. Reset removes the choice.
+`Catalog` and `Served` retain source information for selecting a model to
+[describe images](gateway-routing.md#a-model-that-turns-an-image-away).
+`TestChannelModelsReachCodexWithImages` checks this separation.
+
+## Subscription registrations
+
 Google subscription OAuth registrations are user-supplied through the
 `UNI_SWITCH_GEMINI_OAUTH_*` and `UNI_SWITCH_ANTIGRAVITY_OAUTH_*` environment
 variables. There are no bundled Google client credentials. A new login or

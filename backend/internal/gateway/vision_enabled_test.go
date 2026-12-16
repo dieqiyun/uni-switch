@@ -30,6 +30,7 @@ func routerUp(t *testing.T, picks ...string) (*Server, *eyeUp) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	disableDirectImages(t, "router/text")
 	return New(), u
 }
 

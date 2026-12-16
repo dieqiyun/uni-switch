@@ -12,10 +12,8 @@ import (
 	"github.com/dieqiyun/uni-switch/backend/internal/settings"
 )
 
-// #2157 (sstdgm): a custom provider's nyro-gpt-5.5 is GPT-5.5 on the
-// relay's channel, and Codex's catalog says it takes images; its
-// nyro-deepseek-v4.1-flash, text-only by models.dev, stays text-only, and
-// the user's own word on a model it doesn't know still counts.
+// Keep the channel's native vision facts separate from the image input
+// offered in Codex, including models with no known vision support.
 func TestChannelModelsReachCodexWithImages(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -38,6 +36,9 @@ func TestChannelModelsReachCodexWithImages(t *testing.T) {
 	var ms []catalog.Model
 	for _, id := range []string{"nyro-gpt-5.5", "nyro-deepseek-v4.1-flash", "nyro-gpt-5.5-tj"} {
 		e := entryFor(p, catalog.Model{ID: id}, s)
+		if e.Images != (id != "nyro-deepseek-v4.1-flash") {
+			t.Errorf("%s native image support = %v", id, e.Images)
+		}
 		ms = append(ms, catalog.Model{ID: e.ID, Name: e.Name, Images: e.Images})
 	}
 	var cat struct {
@@ -49,10 +50,9 @@ func TestChannelModelsReachCodexWithImages(t *testing.T) {
 	if err := json.Unmarshal(codexcat.CatalogAt(ms, ""), &cat); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]bool{"litelln-nyro/nyro-gpt-5.5": true, "litelln-nyro/nyro-deepseek-v4.1-flash": false, "litelln-nyro/nyro-gpt-5.5-tj": true}
 	for _, m := range cat.Models {
-		if got := slices.Contains(m.Modalities, "image"); got != want[m.Slug] {
-			t.Errorf("%s: input_modalities %v, want image %v", m.Slug, m.Modalities, want[m.Slug])
+		if !slices.Contains(m.Modalities, "image") {
+			t.Errorf("%s: input_modalities %v, want image", m.Slug, m.Modalities)
 		}
 	}
 	if len(cat.Models) != 3 {

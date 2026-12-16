@@ -111,7 +111,7 @@ func TestPenguin(t *testing.T) {
 	if len(mine) != 1 || mine[0]["model_id"] != "my-own" || mine[0]["api_key"] != "k1" || len(ours) == 0 {
 		t.Fatalf("models:\n%s", readFile(path))
 	}
-	if ours[0]["model_id"] != "relay/glm-4.6" || ours[0]["context_window"] != int64(204800) || ours[0]["vision"] != false {
+	if ours[0]["model_id"] != "relay/glm-4.6" || ours[0]["context_window"] != int64(204800) || ours[0]["vision"] != true {
 		t.Fatalf("entry %v", ours[0])
 	}
 	// every key is one Penguin's ModelEntry has

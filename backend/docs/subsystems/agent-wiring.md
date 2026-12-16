@@ -18,6 +18,13 @@ Astra entry gets a Persistent budget of 86,400 seconds with a 43,200-second
 refresh interval if the provider supplied none. See `TestCodexAstraCatalog`,
 `TestAstraCacheAndRelay`, `TestRealProxyProbe` and `TestCodexGatewayEnv`.
 
+The [client image preference](providers-accounts.md#client-image-preferences)
+applies to generated model files and the live catalogs. `codexcat.ClientCapabilities`
+adds missing input modalities and tool flags to cached and relay entries.
+Catalog format v3 invalidates old text-only lists. Hidden account jobs keep
+their original metadata. `TestCodexAstraCatalog` checks that a sync repairs
+an existing file while keeping custom fields and Astra's reasoning modes.
+
 ## Explicit provider selection in uni-switch
 
 The client-first Providers page's Use action loads an independent picker via

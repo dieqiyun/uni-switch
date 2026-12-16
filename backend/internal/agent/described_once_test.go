@@ -36,8 +36,8 @@ func TestListsAskVisionOnce(t *testing.T) {
 	ms, ids := sharedModels("pi"), ""
 	for _, m := range ms {
 		ids += " " + m.ID
-		if m.Images {
-			t.Errorf("after a change: %s takes images, want none to", m.ID)
+		if !m.Images {
+			t.Errorf("after a change: %s lost default image input", m.ID)
 		}
 	}
 	if !strings.Contains(ids, "oa/gpt-5.4") {

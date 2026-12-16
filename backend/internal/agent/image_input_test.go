@@ -71,8 +71,8 @@ func TestConfiguredModelsAdvertiseImageInput(t *testing.T) {
 	}
 	for _, id := range []string{"vision/text", "vision/unknown"} {
 		entry := ocModels[id].(map[string]any)
-		if entry["attachment"] != nil || entry["modalities"] != nil {
-			t.Fatalf("OpenCode %s incorrectly advertises image input: %v", id, entry)
+		if entry["attachment"] != nil || !reflect.DeepEqual(entry["modalities"], modalities) {
+			t.Fatalf("OpenCode %s missing default image input: %v", id, entry)
 		}
 	}
 
@@ -87,13 +87,9 @@ func TestConfiguredModelsAdvertiseImageInput(t *testing.T) {
 	for _, raw := range piModels {
 		entry := raw.(map[string]any)
 		switch entry["id"] {
-		case "vision/image":
+		case "vision/image", "vision/text", "vision/unknown":
 			if !reflect.DeepEqual(entry["input"], []any{"text", "image"}) {
 				t.Fatalf("Pi image input: %v", entry)
-			}
-		case "vision/text", "vision/unknown":
-			if entry["input"] != nil {
-				t.Fatalf("Pi %s incorrectly advertises image input: %v", entry["id"], entry)
 			}
 		default:
 			t.Fatalf("unexpected Pi model: %v", entry)
@@ -119,7 +115,7 @@ func TestConfiguredModelsAdvertiseImageInput(t *testing.T) {
 	if err := yaml.Unmarshal(b, &om); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string][]string{"vision/image": {"text", "image"}, "vision/text": {"text"}, "vision/unknown": nil}
+	want := map[string][]string{"vision/image": {"text", "image"}, "vision/text": {"text", "image"}, "vision/unknown": {"text", "image"}}
 	got := map[string][]string{}
 	for _, m := range om.Providers["uni-switch"].Models {
 		got[m.ID] = m.Input

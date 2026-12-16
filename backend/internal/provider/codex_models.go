@@ -638,6 +638,12 @@ func buildCodexListTag(kind string) string {
 		ms = append(ms, catalog.Model{ID: "^" + id})
 	}
 	ms = append(ms, codexWindowsTag()...)
+	images := heldSettings().ModelImages
+	for _, id := range slices.Sorted(maps.Keys(images)) {
+		if strings.HasPrefix(id, "codex/") && !images[id] {
+			ms = append(ms, catalog.Model{ID: "~text:" + id})
+		}
+	}
 	// and where a model with no threshold of its own is compacted, when
 	// that isn't the working window
 	if n := settings.Load().ForAgent("codex").Compact(); n != settings.WorkingWindow {
@@ -760,7 +766,7 @@ func codexListedIf(shown []Entry, listed func(Entry) bool) []catalog.Model {
 		if !listed(e) {
 			continue
 		}
-		m := catalog.Model{ID: e.ID, Name: labels[i], Efforts: CodexEfforts(e), Images: e.Images || seen, Context: e.Context, AgentsV2: e.AgentsV2, Codex: e.Codex, Apart: apart[i]}
+		m := catalog.Model{ID: e.ID, Name: labels[i], Efforts: CodexEfforts(e), Images: e.Images || seen, ImageInput: e.ImageInput, Context: e.Context, AgentsV2: e.AgentsV2, Codex: e.Codex, Apart: apart[i]}
 		m.Compact = CompactFor(s, e)
 		CodexTiers(&m, e)
 		ms = append(ms, m)

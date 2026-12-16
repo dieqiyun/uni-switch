@@ -60,6 +60,9 @@ func TestResponsesFileIDRouting(t *testing.T) {
 			if err := catalog.SaveLive("probe", up.URL+"/v1", []catalog.Model{{ID: "m", Images: tc.imageInput, ImageInput: imageInputBool(tc.imageInput)}}); err != nil {
 				t.Fatal(err)
 			}
+			if !tc.imageInput {
+				disableDirectImages(t, "probe/m")
+			}
 			rec := httptest.NewRecorder()
 			New().Handler().ServeHTTP(rec, httptest.NewRequest("POST", "/v1/responses", strings.NewReader(tc.body)))
 			if rec.Code != tc.wantStatus {

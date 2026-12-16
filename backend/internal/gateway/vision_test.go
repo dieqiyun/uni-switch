@@ -25,6 +25,13 @@ func noVision(t *testing.T) {
 	}
 }
 
+func disableDirectImages(t *testing.T, ref string) {
+	t.Helper()
+	if err := provider.SetModelImage(ref, imageInputBool(false)); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // eyeUp is an upstream with a text-only model and one that sees: the one
 // that sees describes every image as a red square, or fails when fail is
 // set; what each model is sent is kept.
@@ -85,6 +92,7 @@ func eyed(t *testing.T) (*Server, *eyeUp) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	disableDirectImages(t, "probe/text")
 	return New(), u
 }
 

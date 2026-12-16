@@ -1216,7 +1216,7 @@ func modelObject(e provider.Entry) map[string]any {
 // left as they were.
 func toolsTold(m map[string]any, e provider.Entry) {
 	m["tool_call"] = true
-	params := []string{"tools", "tool_choice"}
+	params := []string{"tools", "tool_choice", "parallel_tool_calls", "response_format", "structured_outputs"}
 	if e.Thinks() {
 		params = append(params, "reasoning")
 	}
@@ -2319,45 +2319,21 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 	var hit *RuleHit
 	var nested []NestedRule
 	effort, wanted := "", ""
-	// Some clients send images even when the selected model is known to
-	// accept text only. Reject a new image and omit images from history.
-	var imageInput *bool
-	{
-		var known *bool
-		for _, m := range p.Available() {
-			if m.ID == model {
-				known = m.ImageInput
-				break
-			}
-		}
-		_, imageInput = provider.ApplyImage(p.ID, model, false, known)
-	}
-	// Unless a model that sees describes them to it (vision.go).
+	directImages := provider.ClientImages(provider.HeldSettings(), p.ID, model)
 	seeing := sync.OnceValues(func() (string, bool) {
 		if describing(r.Context()) {
 			return "", false
 		}
 		return seer()
 	})
-	// a model its list says nothing of is text-only to a describer, as
-	// agents are told: while one describes images they are told every
-	// model takes them, and send the images on to be described
-	//
-	// One that turned an image away since uni-switch started is text-only
-	// whatever its list or models.dev says, with a model to describe the
-	// image: the model picked is given the description, not left to fail
-	// over to the same model at another provider that sees (xyenon)
-	unknownSight := false
-	if (imageInput == nil || *imageInput) && hasImage(from, body) && s.blindTo(p.ID, model, imageInput) {
-		if _, ok := seeing(); ok {
-			no := false
-			imageInput, unknownSight = &no, imageInput == nil && !s.sightRefused(p.ID, model)
-		}
+	if directImages && s.sightRefused(p.ID, model) && hasImage(from, body) {
+		_, describe := seeing()
+		directImages = !describe
 	}
-	if imageInput != nil && !*imageInput {
+	if !directImages {
 		var currentImage bool
 		if see, ok := seeing(); ok && hasImage(from, body) {
-			seen, err := s.seenBody(withDescribeFor(r.Context(), call.Agent, call.Model, sessionOf(r.Header), unknownSight), from, body, see)
+			seen, err := s.seenBody(withDescribeFor(r.Context(), call.Agent, call.Model, sessionOf(r.Header)), from, body, see)
 			if err != nil {
 				call.Status, call.Error = 502, "image not described"
 				if r.Context().Err() != nil {
@@ -2382,9 +2358,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 		}
 		if currentImage {
 			call.Status, call.Error = 400, "model does not support image input"
-			group := ""
-
-			writeError(w, from, 400, fmt.Sprintf("model %q does not support image input%s%s", call.Model, textOnlyNote(p, model, group), noSeerNote()))
+			writeError(w, from, 400, fmt.Sprintf("model %q does not support image input%s%s", call.Model, textOnlyNote(p), noSeerNote()))
 			turnedAway()
 			return
 		}
@@ -3646,8 +3620,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 			effortUpdatesRefused(c.who(), c.model)
 		}
 		if !hw.passing && !s.sightRefused(c.p.ID, c.model) && imageRefused(hw.code(), hw.errBody()) && hasImage(from, attemptBody) {
-			// the model turned the image away, its list or models.dev
-			// having said it sees: it is text-only from now on (blindTo),
+			// The upstream turned the image away. Remember that refusal,
 			// and with a model to describe images it is asked again with
 			// them described, before any other candidate — the user picked
 			// this one, and the Image recognition model is what they set
@@ -3658,7 +3631,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 			s.refuseSight(c.p.ID, c.model)
 
 			if see, ok := seeing(); ok {
-				if seen, err := s.seenBody(withDescribeFor(r.Context(), call.Agent, call.Model, sessionOf(r.Header), false), from, body, see); err == nil {
+				if seen, err := s.seenBody(withDescribeFor(r.Context(), call.Agent, call.Model, sessionOf(r.Header)), from, body, see); err == nil {
 					body = seen
 					try.Fail = failSight
 					s.trace.update(tr, func(t *Route) { t.Tries[len(t.Tries)-1] = try })

@@ -48,8 +48,7 @@ func grokAppHome(t *testing.T, body string) (home, path string) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
 	t.Setenv("GROK_APP_HOME", filepath.Join(home, "grok-app-data"))
-	// images only where the model takes them itself, not where uni-switch's
-	// vision model describes them
+	// Exercise a manual text-only choice without a description fallback.
 	was := provider.Described
 	provider.Described = func() bool { return false }
 	t.Cleanup(func() { provider.Described = was })
@@ -61,6 +60,9 @@ func grokAppHome(t *testing.T, body string) (home, path string) {
 		{ID: "k2", Context: 262144, Efforts: []string{"none", "low", "medium", "high"}},
 		{ID: "k2-vision", Images: true},
 	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := provider.SetModelImage("kimi/k2", imageInputBool(false)); err != nil {
 		t.Fatal(err)
 	}
 	path = filepath.Join(home, "grok-app-data", "agent-home", "config.toml")

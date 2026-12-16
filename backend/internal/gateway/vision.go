@@ -83,34 +83,13 @@ type describeFor struct {
 	session string
 }
 
-func withDescribeFor(ctx context.Context, agent, model, session string, unknown bool) context.Context {
-	return context.WithValue(ctx, describeForKey{}, describeFor{&CallFor{Agent: agent, Model: model, Unknown: unknown, Missing: VisionMissing()}, session})
+func withDescribeFor(ctx context.Context, agent, model, session string) context.Context {
+	return context.WithValue(ctx, describeForKey{}, describeFor{&CallFor{Agent: agent, Model: model, Missing: VisionMissing()}, session})
 }
 
 func describedFor(ctx context.Context) *CallFor {
 	f, _ := ctx.Value(describeForKey{}).(describeFor)
 	return f.call
-}
-
-// blindTo is whether a describer is to describe images for pid/model: its
-// list says it takes none (in), or says nothing and uni-switch counts it
-// text-only — as agents were told before Vision had them told every model
-// takes images (provider.Described): models.dev doesn't say it sees either.
-//
-// One that turned an image away since uni-switch started (sightRefused) is
-// blind whatever its list or models.dev says: models.dev's DeepSeek-V4.1-
-// Flash takes images, and a relay serving it with text only refused the
-// image with a 400 that sent the request on to the same model at another
-// provider, past the Image recognition model the user picked (xyenon).
-func (s *Server) blindTo(pid, model string, in *bool) bool {
-	if s.sightRefused(pid, model) {
-		return true
-	}
-	if in != nil {
-		return !*in
-	}
-	e, ok := provider.ServedEntryOf(pid + "/" + model)
-	return ok && !e.Images
 }
 
 // seer is the model that describes images: the Settings' Vision while it
@@ -159,24 +138,12 @@ func missingSeerNote() string {
 	return ""
 }
 
-// textOnlyNote is what a request turned away for its image says of why
-// uni-switch takes the model for text-only and where that is changed, so the
-// reader turns on the model's switch rather than trying another model or
-// reinstalling the agent (KimYx0207 on X, over mark_li21's Codex paste): the
-// user's own answer, else what the provider's list says; for a group, that
-// none of its members is marked as taking images.
-func textOnlyNote(p provider.Provider, model string, group string) string {
-	if group != "" {
-		return fmt.Sprintf("; no model in the group %s is marked as taking images: turn on Accepts images for one that does, in its provider's Names, prices & levels in uni-switch", group)
-	}
+func textOnlyNote(p provider.Provider) string {
 	name := p.Name
 	if name == "" {
 		name = p.ID
 	}
-	if v, ok := provider.ImageOverride(p.ID, model); ok && !v {
-		return fmt.Sprintf("; Accepts images is turned off for it in uni-switch, in Providers → %s → Names, prices & levels", name)
-	}
-	return fmt.Sprintf("; %s's model list marks it as not taking images: if it does, turn on Accepts images for it in uni-switch, in Providers → %s → Names, prices & levels", name, name)
+	return fmt.Sprintf(". Image input is disabled in uni-switch. Right-click the model in Providers → %s and select Turn on image input", name)
 }
 
 // noSeerNote is what a request turned away for an image says of why no
@@ -848,9 +815,8 @@ func imageRefused(status int, body []byte) bool {
 	return imageRefusedWords.Match(wordsOf(body))
 }
 
-// refuseSight records that pid's model turned an image away (Server.blind):
-// each later image to it is described (blindTo) or, with nothing to
-// describe it, sent only to a model that sees.
+// refuseSight remembers a real refusal so later images can be described
+// before sending another request to this model.
 func (s *Server) refuseSight(pid, model string) { s.blind.Store(pid+"/"+model, true) }
 
 // sightRefused is whether pid's model turned an image away (refuseSight).
