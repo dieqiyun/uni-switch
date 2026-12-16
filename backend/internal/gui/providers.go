@@ -44,7 +44,7 @@ type modelJSON struct {
 	Reasonless bool    `json:"reasonless,omitempty"`
 	Images     bool    `json:"images"`              // agents are told it can see images
 	ImageSet   bool    `json:"imageSet,omitempty"`  // the user said so, rather than its vendor
-	Own        bool    `json:"ownImages,omitempty"` // its vendor's answer, which a staged Restore default shows
+	Own        bool    `json:"ownImages,omitempty"` // image input after Restore default
 	On         bool    `json:"on"`                  // exposed to agents
 	Best       bool    `json:"best,omitempty"`      // the newest of its family in the list: what Best in family serves (provider.NewestInFamily)
 	Context    int     `json:"context,omitempty"`   // the window agents are told: the user's, else Listed
@@ -871,17 +871,10 @@ func providerInfoWith(p provider.Provider, ls provider.Listing, agents []agentUs
 	named := func(m catalog.Model, on bool) modelJSON {
 		ref := p.ID + "/" + m.ID
 		refs = append(refs, ref)
-		images := m.Images || catalog.SeesImages(m.ID)
-		if m.ImageInput != nil {
-			images = *m.ImageInput
-		}
-		own := images
-		said, imageSet := provider.ImageOverrideIn(set, p.ID, m.ID)
-		if imageSet {
-			images = said
-		}
+		images := provider.ClientImages(set, p.ID, m.ID)
+		_, imageSet := provider.ImageOverrideIn(set, p.ID, m.ID)
 		window := p.WindowOf(m)
-		j := modelJSON{ID: m.ID, Name: m.Name, Efforts: p.ListedEfforts(m), On: on, Context: window, Output: provider.OutputWithin(window, p.ReplyLimitIn(m, set)), Listed: provider.ListedWindow(m), Max: m.MaxContext, Free: m.Free, Rate: m.Rate, RateWas: m.RateWas, Images: images, ImageSet: imageSet, Own: own, Best: newest[m.ID]}
+		j := modelJSON{ID: m.ID, Name: m.Name, Efforts: p.ListedEfforts(m), On: on, Context: window, Output: provider.OutputWithin(window, p.ReplyLimitIn(m, set)), Listed: provider.ListedWindow(m), Max: m.MaxContext, Free: m.Free, Rate: m.Rate, RateWas: m.RateWas, Images: images, ImageSet: imageSet, Own: true, Best: newest[m.ID]}
 		if p.KeyGroups {
 			j.KeyIDs = m.Keys
 		}

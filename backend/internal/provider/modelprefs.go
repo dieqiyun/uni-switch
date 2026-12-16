@@ -377,8 +377,8 @@ func effortsKept(all, kept []string) []string {
 	return out
 }
 
-// SetModelImage says whether a provider's model takes images, in place
-// of what its vendor's list says. nil gives that answer back.
+// SetModelImage overrides the default of sending images to the selected model.
+// nil restores that default and leaves native vision discovery to the vendor.
 func SetModelImage(ref string, images *bool) error {
 	return touchedIf(setModelImage(ref, images))
 }
@@ -390,11 +390,6 @@ func setModelImage(ref string, images *bool) (bool, error) {
 	}
 	if images != nil && !p.serves(model) {
 		return false, fmt.Errorf("%s has no model %s (uni-switch provider %s lists them)", p.ID, model, p.ID)
-	}
-	if images != nil {
-		if vendor, known := vendorSees(p, model); known && *images == vendor {
-			images = nil
-		}
 	}
 	s := settings.Load()
 	key := p.ID + "/" + model
@@ -709,29 +704,11 @@ func ImageOverrideIn(s settings.Settings, pid, model string) (bool, bool) {
 	return v, ok
 }
 
-// ApplyImage is what uni-switch tells of model: the user's answer when they
-// gave one, else images as the vendor's list has it (known is that list's
-// explicit answer, nil when it didn't say).
-func ApplyImage(pid, model string, images bool, known *bool) (bool, *bool) {
-	if v, ok := ImageOverride(pid, model); ok {
-		return v, &v
-	}
-	return images, known
-}
-
-// vendorSees is whether p's list says model takes images, and whether it
-// said so at all.
-func vendorSees(p *Provider, model string) (bool, bool) {
-	for _, m := range p.Available() {
-		if m.ID != model {
-			continue
-		}
-		if m.ImageInput != nil {
-			return *m.ImageInput, true
-		}
-		return m.Images || catalog.SeesImages(m.ID), false
-	}
-	return false, false
+// ClientImages lets a chat client try the original image even if the relay
+// lists only text. Automatic image description still uses the source facts.
+func ClientImages(s settings.Settings, pid, model string) bool {
+	value, set := ImageOverrideIn(s, pid, model)
+	return !set || value
 }
 
 // renameModelPrefs moves the names, levels, image answers and everything

@@ -62,9 +62,9 @@ func TestKimiEfforts(t *testing.T) {
 	}
 	ms := read(path)
 	for k, want := range map[string]model{
-		"uni-switch/think/deep":  {[]string{"thinking", "tool_use"}, []string{"high", "max"}, "high"},
-		"uni-switch/think/wide":  {[]string{"thinking", "tool_use"}, []string{"low", "medium"}, ""},
-		"uni-switch/think/plain": {[]string{"tool_use"}, nil, ""},
+		"uni-switch/think/deep":  {[]string{"thinking", "image_in", "tool_use"}, []string{"high", "max"}, "high"},
+		"uni-switch/think/wide":  {[]string{"thinking", "image_in", "tool_use"}, []string{"low", "medium"}, ""},
+		"uni-switch/think/plain": {[]string{"image_in", "tool_use"}, nil, ""},
 	} {
 		if got := ms[k]; !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: %+v, want %+v", k, got, want)

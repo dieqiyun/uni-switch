@@ -33,7 +33,7 @@ func TestCodexCatalogKeepsOwnEntries(t *testing.T) {
 		t.Fatalf("%v %v", err, got)
 	}
 	third, own := got.Models[0], got.Models[1]
-	if third["slug"] != "deepseek/deepseek-chat" || third["base_instructions"] != Prompt || len(third["input_modalities"].([]any)) != 1 {
+	if third["slug"] != "deepseek/deepseek-chat" || third["base_instructions"] != Prompt || len(third["input_modalities"].([]any)) != 2 {
 		t.Errorf("third-party entry: %v", third)
 	}
 	if own["slug"] != "codex/gpt-5.5" || own["display_name"] != "GPT-5.5 · Codex" || own["priority"] != float64(2) ||
@@ -61,7 +61,7 @@ func TestCodexCatalogImages(t *testing.T) {
 		} `json:"models"`
 	}
 	json.Unmarshal(Catalog([]catalog.Model{
-		{ID: "a/text", Name: "text"},
+		{ID: "a/text", Name: "text", ImageInput: new(false)},
 		{ID: "a/vision", Name: "vision", Images: true},
 	}), &got)
 	if len(got.Models) != 2 || len(got.Models[0].Modalities) != 1 || len(got.Models[1].Modalities) != 2 || got.Models[1].Modalities[1] != "image" {
@@ -185,7 +185,7 @@ func TestCodexCatalogSaysTextOnly(t *testing.T) {
 		} `json:"models"`
 	}
 	json.Unmarshal(Catalog([]catalog.Model{
-		{ID: "probe/text", Name: "Text"},
+		{ID: "probe/text", Name: "Text", ImageInput: new(false)},
 		{ID: "probe/sees", Name: "Sees", Images: true},
 		{ID: "group/words", Name: "Words"},
 		{ID: "auto/found", Name: "Found"}, // a group uni-switch found, as it is listed
@@ -194,7 +194,7 @@ func TestCodexCatalogSaysTextOnly(t *testing.T) {
 		t.Fatalf("%+v", got.Models)
 	}
 	text, sees, group, found := got.Models[0], got.Models[1], got.Models[2], got.Models[3]
-	if !strings.Contains(text.Description, "text only") || !strings.Contains(text.Description, "Names & levels") || !catalog.UniSwitchAdded("", text.Slug, text.Description) {
+	if !strings.Contains(text.Description, "text only") || !strings.Contains(text.Description, "Turn on image input") || !catalog.UniSwitchAdded("", text.Slug, text.Description) {
 		t.Errorf("text-only model: %q", text.Description)
 	}
 	if sees.Description != "Sees via uni-switch" || group.Description != "Words via uni-switch" || found.Description != "Found via uni-switch" {

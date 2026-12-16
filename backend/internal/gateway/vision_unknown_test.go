@@ -9,12 +9,13 @@ import (
 	"github.com/dieqiyun/uni-switch/backend/internal/provider"
 )
 
-// unknownEyed is eyed with the text model's list saying nothing of images,
-// as most vendors' /models lists don't: uni-switch counts it text-only (agents
-// were told so before Vision told them every model takes images).
+// unknownEyed leaves the relay model's image capabilities unspecified.
 func unknownEyed(t *testing.T) (*Server, *eyeUp) {
 	t.Helper()
 	s, u := eyed(t)
+	if err := provider.SetModelImage("probe/text", nil); err != nil {
+		t.Fatal(err)
+	}
 	p, err := provider.Find("probe")
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +29,7 @@ func unknownEyed(t *testing.T) (*Server, *eyeUp) {
 	return s, u
 }
 
-func TestModelNotKnownToSeeIsGivenTheDescription(t *testing.T) {
+func TestUnknownModelGetsOriginalImageBeforeDescription(t *testing.T) {
 	s, u := unknownEyed(t)
 	cases := []struct{ path, body string }{
 		{"/v1/responses", `{"model":"probe/text","input":[{"role":"user","content":[{"type":"input_text","text":"read"},{"type":"input_image","image_url":"data:image/png;base64,aGVsbG8="}]}]}`},
@@ -47,12 +48,12 @@ func TestModelNotKnownToSeeIsGivenTheDescription(t *testing.T) {
 		t.Fatalf("text model sent %d requests, want %d", len(got), len(cases))
 	}
 	for i, b := range got {
-		if !strings.Contains(b, "HELLO") || strings.Contains(b, "aGVsbG8=") || strings.Contains(b, "example.com/a.png") {
+		if strings.Contains(b, "HELLO") || !strings.Contains(b, "aGVsbG8=") && !strings.Contains(b, "example.com/a.png") {
 			t.Errorf("%s: text model was sent %s", cases[i].path, b)
 		}
 	}
-	if n := len(u.sent("eye")); n != 2 {
-		t.Fatalf("the describer was asked %d times, want 2 (two images)", n)
+	if n := len(u.sent("eye")); n != 0 {
+		t.Fatalf("the describer was asked %d times before any refusal", n)
 	}
 }
 

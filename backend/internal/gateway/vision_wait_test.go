@@ -57,6 +57,7 @@ func slowEyed(t *testing.T, think time.Duration) (*Server, *slowEye) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	disableDirectImages(t, "probe/text")
 	return New(), u
 }
 

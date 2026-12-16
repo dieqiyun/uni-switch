@@ -2279,9 +2279,13 @@ func codexMerged(own []any, cached bool) []any {
 	// them (#674); a cached entry, which keeps what uni-switch handed Codex
 	// last, takes the account's own list's back when none is set
 	window := provider.CodexNativeWindow(cached)
+	preferences := provider.HeldSettings()
 	for _, m := range own {
 		if o, ok := m.(map[string]any); ok {
 			slug, _ := o["slug"].(string)
+			if slug != "" && o["visibility"] != "hide" {
+				codexcat.ClientCapabilities(o, provider.ClientImages(preferences, "codex", slug))
+			}
 			if n, most, ok := window(slug); ok {
 				codexcat.Window(o, n, most)
 			}

@@ -367,6 +367,7 @@ func TestSnowSyncedKeepsTheUsers(t *testing.T) {
 	snowSees(t)
 	st := settings.Load()
 	st.Vision = "off"
+	st.ModelImages = map[string]bool{"relay/glm-4.6": false, "deepseek/pro": false}
 	if err := settings.Save(st); err != nil {
 		t.Fatal(err)
 	}
@@ -376,8 +377,7 @@ func TestSnowSyncedKeepsTheUsers(t *testing.T) {
 		t.Fatal(err)
 	}
 	sc := snowCfg(t, ours)
-	// with Vision off, nothing describes GLM-4.6's images: Snow is told
-	// it takes none rather than the user's profile's true for glm-5
+	// The per-model opt-out takes precedence over the profile default.
 	if sc["maxContextTokens"] != float64(204800) || sc["maxTokens"] != float64(131072) || sc["supportsVision"] != false {
 		t.Fatalf("from the catalog: %v", sc)
 	}

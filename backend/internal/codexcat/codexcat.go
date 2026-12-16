@@ -356,8 +356,11 @@ func entriesAt(ms []catalog.Model, after int, effort string) []any {
 	autoReview := AutoReviewModel()
 	var entries []any
 	for i, m := range ms {
+		originalDetail := m.Images && strings.HasPrefix(m.ID, "deepseek/")
+		m.Images = m.Images || m.ImageInput == nil
 		if raw, ok := own[strings.TrimPrefix(m.ID, "codex/")]; ok && strings.HasPrefix(m.ID, "codex/") {
 			e := ownEntry(raw, m.ID, shownName(m), after+i+1)
+			ClientCapabilities(e, m.Images)
 			// A refreshed account list may already have the new modes while
 			// models_cache.json still describes the previous client.
 			if slices.Contains(m.Efforts, "ultra") || slices.Contains(m.Efforts, "persistent") {
@@ -417,7 +420,7 @@ func entriesAt(ms []catalog.Model, after int, effort string) []any {
 			// (KimYx0207 on X). The description still ends " via uni-switch",
 			// which is how its entry is told from Codex's own
 			// (catalog.UniSwitchAdded)
-			e.Description = m.Name + " (text only: Accepts images is in its provider's Names & levels in uni-switch) via uni-switch"
+			e.Description = m.Name + " (text only: right-click the model in Providers and select Turn on image input) via uni-switch"
 		}
 		if c := m.Context; c > 0 {
 			// the model's or its provider's threshold, else the one for
@@ -464,7 +467,7 @@ func entriesAt(ms []catalog.Model, after int, effort string) []any {
 			// The original detail only on DeepSeek's own API: a relay's
 			// may refuse it, as OpenCode Go does with 400 "invalid image
 			// detail" (qiu_eth)
-			e.DetailOriginal = m.Images && strings.HasPrefix(m.ID, "deepseek/")
+			e.DetailOriginal = originalDetail
 		}
 		for _, ef := range m.Efforts {
 			l := level{Effort: ef}
@@ -1134,15 +1137,7 @@ func listedEntry(m catalog.Model, priority int, work settings.Settings, autoRevi
 		}
 	}
 	entryLevels(e, m, effort)
-	// images, where the user's say (or uni-switch describing them) differs
-	if in, ok := e["input_modalities"].([]any); ok {
-		has := slices.Contains(in, any("image"))
-		if m.Images && !has {
-			e["input_modalities"] = append(slices.Clone(in), "image")
-		} else if !m.Images && has {
-			e["input_modalities"] = slices.DeleteFunc(slices.Clone(in), func(x any) bool { return x == "image" })
-		}
-	}
+	ClientCapabilities(e, m.Images)
 	if v1 && m.Fast {
 		Stamp(e)
 	}
@@ -1151,6 +1146,23 @@ func listedEntry(m catalog.Model, priority int, work settings.Settings, autoRevi
 		e["auto_review_model_override"] = m.ID
 	}
 	return e, true
+}
+
+// ClientCapabilities updates a relay or cached ModelInfo without changing its
+// shared input slice, instructions or model-specific reasoning data.
+func ClientCapabilities(entry map[string]any, images bool) {
+	inputs, _ := entry["input_modalities"].([]any)
+	if !slices.Contains(inputs, any("text")) {
+		inputs = append([]any{"text"}, inputs...)
+	}
+	if images && !slices.Contains(inputs, any("image")) {
+		inputs = append(slices.Clip(inputs), "image")
+	} else if !images && slices.Contains(inputs, any("image")) {
+		inputs = slices.DeleteFunc(slices.Clone(inputs), func(value any) bool { return value == "image" })
+	}
+	entry["input_modalities"] = inputs
+	entry["supports_parallel_tool_calls"] = true
+	entry["supports_search_tool"] = true
 }
 
 // Apply current levels without replacing vendor descriptions or turn budgets.
@@ -1278,8 +1290,8 @@ func UsedTag(used []string) string {
 // catalogFormat changes when the entries made of the same models change
 // shape, so a Codex holding the list uni-switch gave before asks again: v2 put
 // the window in context_window and the threshold in
-// auto_compact_token_limit (10-30).
-const catalogFormat = "v2"
+// auto_compact_token_limit. v3 refreshes image and tool declarations.
+const catalogFormat = "v3"
 
 // tagMark is where a tag starts in an ETag uni-switch made.
 const tagMark = "+uni-switch-"

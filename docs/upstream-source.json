@@ -29722,8 +29722,8 @@
     },
     {
       "path": "docs/subsystems/gateway-routing.md",
-      "sha256": "8ed4a945e7cd20835b626c27cb2fe15f08531280985ef5c7eb77261f0a7b2c99",
-      "reason": "Document watch model updates after delayed body parsing so timeout reports remain identifiable, alongside the retained local gateway and ordinary fallback contracts. Recognize a failed HTTP/1.1 request write when the reader returns EOF first; preserve complete-write and unknown-write boundaries. Document blank User-Agent overrides and the stable Claude cache prefix at Dieqiyun. Document Codex loopback diagnostics and reasoning mode handling."
+      "sha256": "3e1a344d4bbb36d795de3e81c4c5f16add6131f97c49731701503a06dbed553d",
+      "reason": "Document watch model updates after delayed body parsing so timeout reports remain identifiable, alongside the retained local gateway and ordinary fallback contracts. Recognize a failed HTTP/1.1 request write when the reader returns EOF first; preserve complete-write and unknown-write boundaries. Document blank User-Agent overrides and the stable Claude cache prefix at Dieqiyun. Document Codex loopback diagnostics and reasoning mode handling. Document default image input, manual opt-outs and fallback after an upstream refusal."
     },
     {
       "path": "docs/subsystems/gateway-sessions.md",
@@ -29732,8 +29732,8 @@
     },
     {
       "path": "docs/subsystems/gui-shell.md",
-      "sha256": "adf97ae9a206e3970dd3bce517c02ce08ce8cf7a1401c302e69afbf9a3081b77",
-      "reason": "Remove synchronization/portable backup integration and management UI; retain client configuration safety, native core features and unrelated tests. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Remove external observability, OTLP/Langfuse collectors, gateway and usage observers, exported agent conversation traces, and related settings/UI/tests; retain local accounting and routing diagnostics. Document the unified product sidebar for Settings, gateway status, version updates and version information. Scope Add-sheet subscriptions to the selected client, label third-party providers and hide local preset configuration through presentation options while retaining backend support. Remove the Usage reports module, reporting APIs, tray totals and session Token/cost rendering; preserve local protocol accounting, account allowances, limits, routing diagnostics and session management. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Remove the standalone Routing page, tray entry and animation/replay client; provide collapsible five-field request records in Gateway while retaining provider routing, rotation and fallback execution. Move Gateway controls into Settings with a compact status/address/restart card, collapsed request records and advanced keys/manual connection; remove the independent navigation and model-list UI while preserving the local gateway. Simplify settings and provider onboarding with progressive advanced controls, per-account automation, automatic model listing, native text zoom and autostart, contextual provider actions and concise connection errors; remove the retired classifier timeout. Join retired signal handlers and capture startup hooks; document and test signal ownership without background hook races. Canonicalize Windows 8.3 aliases for library directory identities and shell shortcut idempotence; retain missing-path fallback and distinct moved/hard-link pathnames. Verify actual aliases and shell links. Restore product-specific GitHub desktop update checks and verified installer handoff; retain standalone core update boundaries. Support provider-level ChatGPT speed defaults while preserving client selections."
+      "sha256": "903ec5e5da65afae5634b138a3127c3c0a1ba288629badb13bb5d200aa915ec2",
+      "reason": "Remove synchronization/portable backup integration and management UI; retain client configuration safety, native core features and unrelated tests. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Remove external observability, OTLP/Langfuse collectors, gateway and usage observers, exported agent conversation traces, and related settings/UI/tests; retain local accounting and routing diagnostics. Document the unified product sidebar for Settings, gateway status, version updates and version information. Scope Add-sheet subscriptions to the selected client, label third-party providers and hide local preset configuration through presentation options while retaining backend support. Remove the Usage reports module, reporting APIs, tray totals and session Token/cost rendering; preserve local protocol accounting, account allowances, limits, routing diagnostics and session management. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Remove the standalone Routing page, tray entry and animation/replay client; provide collapsible five-field request records in Gateway while retaining provider routing, rotation and fallback execution. Move Gateway controls into Settings with a compact status/address/restart card, collapsed request records and advanced keys/manual connection; remove the independent navigation and model-list UI while preserving the local gateway. Simplify settings and provider onboarding with progressive advanced controls, per-account automation, automatic model listing, native text zoom and autostart, contextual provider actions and concise connection errors; remove the retired classifier timeout. Join retired signal handlers and capture startup hooks; document and test signal ownership without background hook races. Canonicalize Windows 8.3 aliases for library directory identities and shell shortcut idempotence; retain missing-path fallback and distinct moved/hard-link pathnames. Verify actual aliases and shell links. Restore product-specific GitHub desktop update checks and verified installer handoff; retain standalone core update boundaries. Support provider-level ChatGPT speed defaults while preserving client selections. Document default image input, manual opt-outs and fallback after an upstream refusal."
     },
     {
       "path": "docs/subsystems/library.md",
@@ -29762,8 +29762,8 @@
     },
     {
       "path": "docs/subsystems/providers-accounts.md",
-      "sha256": "b9742afcbabeaa8cfbd22f3e514dc8ba65dc869eba753ba87a764a2a9e0ee16e",
-      "reason": "Remove synchronization/portable backup integration and management UI; retain client configuration safety, native core features and unrelated tests. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Simplify provider forms: remove price/free/time-window and queue controls, fold connection limits, show account limits only for multiple accounts/keys, preserve saved/copy values and apply bounded queues to new GUI providers. UI preservation is covered by scripts/qa-source-provider-limits.mjs. Remove request headers, extra body, header passthrough and provider/account/key proxy configuration controls from provider forms; retain stored transport behavior, preserve overrides on save/copy and follow global networking for new providers. Remove the Connection limits disclosure and its concurrency, account-count and RPM controls, translations and styles from provider editors; retain runtime enforcement and preserve saved limits on save and copy. Add the four documented Dieqiyun endpoint choices with a compact accessible menu, purpose hints, saved URL preservation and an image-only endpoint display; retain automatic balance-probe exclusions across these hosts. Document the visible selected endpoint URL and the separation of dialogue nodes from the image setup. Advertise a uniform 256K default model context, retain explicit overrides and expose adjustment from compact provider cards. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls. Remove bundled third-party Google OAuth registrations; require user-supplied clients, retain the issuing registration with local accounts for refresh, reject missing configuration locally, and isolate credentials in tests. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Repair the retained local key contract, reject retired routing preferences and wait out concurrent Windows credential-file replacements; preserve confirmed deletion and regression coverage. Document catalog-only model selection and legacy policy preservation. Document provider speed defaults and model-specific reasoning modes."
+      "sha256": "eeb433f38d445abc6f93b7e6cb3bead8ba71515338de90a59ebb8b03a048909b",
+      "reason": "Remove synchronization/portable backup integration and management UI; retain client configuration safety, native core features and unrelated tests. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Simplify provider forms: remove price/free/time-window and queue controls, fold connection limits, show account limits only for multiple accounts/keys, preserve saved/copy values and apply bounded queues to new GUI providers. UI preservation is covered by scripts/qa-source-provider-limits.mjs. Remove request headers, extra body, header passthrough and provider/account/key proxy configuration controls from provider forms; retain stored transport behavior, preserve overrides on save/copy and follow global networking for new providers. Remove the Connection limits disclosure and its concurrency, account-count and RPM controls, translations and styles from provider editors; retain runtime enforcement and preserve saved limits on save and copy. Add the four documented Dieqiyun endpoint choices with a compact accessible menu, purpose hints, saved URL preservation and an image-only endpoint display; retain automatic balance-probe exclusions across these hosts. Document the visible selected endpoint URL and the separation of dialogue nodes from the image setup. Advertise a uniform 256K default model context, retain explicit overrides and expose adjustment from compact provider cards. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls. Remove bundled third-party Google OAuth registrations; require user-supplied clients, retain the issuing registration with local accounts for refresh, reject missing configuration locally, and isolate credentials in tests. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Repair the retained local key contract, reject retired routing preferences and wait out concurrent Windows credential-file replacements; preserve confirmed deletion and regression coverage. Document catalog-only model selection and legacy policy preservation. Document provider speed defaults and model-specific reasoning modes. Document default image input, manual opt-outs and fallback after an upstream refusal."
     },
     {
       "path": "docs/subsystems/README.md",
@@ -30062,8 +30062,8 @@
     },
     {
       "path": "internal/agent/astrbot_test.go",
-      "sha256": "1dcf28e2471e6518f0da25bb7b4ed75238f4c6e3225c633dede8fdb7ed621e29",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures."
+      "sha256": "f078bc0c27dd0df2920425c0248ba269e558c2834933d98ff046b11742dca4ae",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/astrbot.go",
@@ -30713,8 +30713,8 @@
     },
     {
       "path": "internal/agent/codex_relay_levels_test.go",
-      "sha256": "24fe1fb7289b2436e131c64ef915ae3073c6cbf3c265b43cc375e8906f10a7aa",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Match Codex Ultra model families and support Persistent on eligible Astra Responses routes."
+      "sha256": "20a090e3d2bc2ecc883f72ab8baf40f2d28d69f145b510fdfb918d30fabf074f",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Match Codex Ultra model families and support Persistent on eligible Astra Responses routes. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/codex_route_test.go",
@@ -30899,8 +30899,8 @@
     },
     {
       "path": "internal/agent/described_once_test.go",
-      "sha256": "6618ff9a4cadb97085e9f2f95082cd1a3f231c6cd685afdc1d82da7e8d4c6625",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "9bfa83018156c14b68f7c08baba0b362fb4d5d57421f0701287b6adaa5120c2f",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/desktop_subagent_test.go",
@@ -31109,8 +31109,8 @@
     },
     {
       "path": "internal/agent/dsh_test.go",
-      "sha256": "99fad05260f8ffc7842c960077e60d696862b7c05e0e2dff298d83ab4aa6437e",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Verify the 256K default in client configuration and retain explicit model context overrides. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures."
+      "sha256": "7168ace1db5081fef45e3759b41228c967c88ced576e1a238ade2ef89302fc81",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Verify the 256K default in client configuration and retain explicit model context overrides. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/dsh.go",
@@ -31194,8 +31194,8 @@
     },
     {
       "path": "internal/agent/grokapp_test.go",
-      "sha256": "8512b20c6caadf18a4c5bd5517f47339e01cc5dc88ffff8ec76d3b4823596c1e",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures."
+      "sha256": "96fd0ce564a52ded41b1f70b87f32a90df259371f53776e2eea2b65ca19e0a39",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/grokapp.go",
@@ -31244,8 +31244,8 @@
     },
     {
       "path": "internal/agent/image_input_test.go",
-      "sha256": "3ae12ab55040cf1974a2467bdb4aee501ad8eac1b8cb15b5dfbd9ffe76aef7cf",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Verify image capabilities on retained named API key groups across client catalogs, replacing removed auto-group assumptions and reporting missing entries instead of panicking."
+      "sha256": "91bbb8646021e810c2da677bfcb83f810c4a4415f65e2b218b0afbf7840511fa",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Verify image capabilities on retained named API key groups across client catalogs, replacing removed auto-group assumptions and reporting missing entries instead of panicking. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/install_missing_test.go",
@@ -31315,8 +31315,8 @@
     },
     {
       "path": "internal/agent/kimi_efforts_test.go",
-      "sha256": "8cc06409c6778e2a2474cf79955bc8ebf5f52bee35d86a89ee6429f6fa7a1720",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "e4570e4557d41c2d9a319406703e47689556be7a7382740c18b40f25fdd0559a",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/kimi_names_test.go",
@@ -31421,8 +31421,8 @@
     },
     {
       "path": "internal/agent/minimax_test.go",
-      "sha256": "1a5eb43f68128e2a3210bce38bec9feb6192bfed4e4ca7a5c63f474ed02aeff4",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures."
+      "sha256": "db906f15a03fd72022fae470052589499c31d205c57282c5093d55dc29855b67",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/minimax.go",
@@ -31666,8 +31666,8 @@
     },
     {
       "path": "internal/agent/penguin_test.go",
-      "sha256": "df90285e54144f68a9ec85016f160ba10d33a9f6e81ce206c2d158d765249ca5",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "c308f202b65abb5a89163bae8669dc0ba63f5f080fe82154d251cb4d29df0218",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/penguin.go",
@@ -31976,8 +31976,8 @@
     },
     {
       "path": "internal/agent/snow_test.go",
-      "sha256": "cf82edaa5b40b6e5453eb526888063bfe9a291d04ac6036cc9c4fbf56d592bc9",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures."
+      "sha256": "4dc4bf5d0d85a43483d91d156213ef335fc6255bcb4dcfa63f0dc415c7a1b233",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/snow.go",
@@ -32096,8 +32096,8 @@
     },
     {
       "path": "internal/agent/vision_test.go",
-      "sha256": "284ef3760c1a61f7572df1ebc3677deb924c055633b39ae6b1544f37732535cf",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "f267a5092352cdaed419199176d3624be36cb4a0a7a4fd77306393bfb5ce3bf4",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/agent/vscode_portable_test.go",
@@ -33571,8 +33571,8 @@
     },
     {
       "path": "internal/codexcat/codexcat_test.go",
-      "sha256": "8d0a717f8016dc08b3be7db2093ff77b467152de54d2aed56e11cbc61f5e117b",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "2f5551da43f5f664c6e958ca55fce230e2cde638e89b6cca1d2eeade72e8792a",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/codexcat/codexcat_v1_test.go",
@@ -33581,8 +33581,8 @@
     },
     {
       "path": "internal/codexcat/codexcat.go",
-      "sha256": "6445876585c18d9bdc0ed4c4fcc766c8aa50d6a1459346b77bee0b59329a1bce",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Match Codex Ultra model families and support Persistent on eligible Astra Responses routes."
+      "sha256": "e76d2133007f730ae16b2f979c403017614b8f4efd5a103290816b0dbeaa39b9",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Match Codex Ultra model families and support Persistent on eligible Astra Responses routes. Refresh visible Codex model entries with default image and tool capabilities."
     },
     {
       "path": "internal/codexcat/compact_test.go",
@@ -33591,8 +33591,8 @@
     },
     {
       "path": "internal/codexcat/deepseek_test.go",
-      "sha256": "cd8ad44249f6d5f459eef8ce7371f3c79739ec38a1aafb5055886747e84df443",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "54feaa415e469e15ede37aac63db831b701fbf270691b462efeef0ef273e5254",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/codexcat/description_test.go",
@@ -35166,8 +35166,8 @@
     },
     {
       "path": "internal/gateway/codex_backend.go",
-      "sha256": "9e9fa42a498cfd2888a56e1ace1853071728eafa9234ddc48f6254ffc24dac7b",
-      "reason": "Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Enforce explicit client provider selections on native Codex bare-model requests and native ChatGPT relay paths, recognizing client headers without requiring an attribution token. Support provider-level ChatGPT speed defaults while preserving client selections."
+      "sha256": "1f9b0ba308bef193a61a4c3208a309d41715ef53af5ebf38b45071982046162f",
+      "reason": "Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Enforce explicit client provider selections on native Codex bare-model requests and native ChatGPT relay paths, recognizing client headers without requiring an attribution token. Support provider-level ChatGPT speed defaults while preserving client selections. Refresh visible Codex model entries with default image and tool capabilities."
     },
     {
       "path": "internal/gateway/codex_best_in_family_test.go",
@@ -36386,8 +36386,8 @@
     },
     {
       "path": "internal/gateway/gateway.go",
-      "sha256": "a0800d0bda61275f983efb2ffd94b59a37554b98aea48f6450efe7e59ffa95f4",
-      "reason": "Remove third-party extension integration and preserve statically compiled core features and legacy data; update related regression coverage and documentation. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Remove external observability, OTLP/Langfuse collectors, gateway and usage observers, exported agent conversation traces, and related settings/UI/tests; retain local accounting and routing diagnostics. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove the Usage reports module, reporting APIs, tray totals and session Token/cost rendering; preserve local protocol accounting, account allowances, limits, routing diagnostics and session management. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Normalize invalid request envelopes across protocol parsers into safe JSON 400 diagnostics, preserve protocol error shapes, and prevent Gemini conversion from hiding trailing data. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads. Enforce explicit client provider selections on native Codex bare-model requests and native ChatGPT relay paths, recognizing client headers without requiring an attribution token. Apply the selected provider billing-line rule to Messages token counting. Publish group labels in client model metadata and accept readable picker IDs before routing. Forward migrated Anthropic requests to their original explicit message path. Diagnose malformed local JSON uploads and apply ChatGPT speed and Codex effort settings per route."
+      "sha256": "7dbf39b81537e47e12a0869500b04220e1b2cca0d598e7741a5aca4708fe26ee",
+      "reason": "Remove third-party extension integration and preserve statically compiled core features and legacy data; update related regression coverage and documentation. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Remove external observability, OTLP/Langfuse collectors, gateway and usage observers, exported agent conversation traces, and related settings/UI/tests; retain local accounting and routing diagnostics. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove the Usage reports module, reporting APIs, tray totals and session Token/cost rendering; preserve local protocol accounting, account allowances, limits, routing diagnostics and session management. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Normalize invalid request envelopes across protocol parsers into safe JSON 400 diagnostics, preserve protocol error shapes, and prevent Gemini conversion from hiding trailing data. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads. Enforce explicit client provider selections on native Codex bare-model requests and native ChatGPT relay paths, recognizing client headers without requiring an attribution token. Apply the selected provider billing-line rule to Messages token counting. Publish group labels in client model metadata and accept readable picker IDs before routing. Forward migrated Anthropic requests to their original explicit message path. Diagnose malformed local JSON uploads and apply ChatGPT speed and Codex effort settings per route. Advertise tool parameters and try direct image input before description unless explicitly disabled."
     },
     {
       "path": "internal/gateway/gathered.go",
@@ -36771,8 +36771,8 @@
     },
     {
       "path": "internal/gateway/image_input_test.go",
-      "sha256": "7c92d26cdfde8317c9cc2c81ff5bfe713f7d4717727591286e5302d29fa48478",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures."
+      "sha256": "8143f173739b69490e93a900db788ef94825bc4ac58b5e93d5d74c8eaa24abad",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gateway/image_input.go",
@@ -37876,8 +37876,8 @@
     },
     {
       "path": "internal/gateway/quiet.go",
-      "sha256": "396aa64a2dee3ad70e79ea3d9f1fba229869e43350ed6b111f7290a1b7f7da2e",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "71b109525fca22402f771717c38370cb522f9382f9e52799c5ec104de656bbe6",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Advertise tool parameters and try direct image input before description unless explicitly disabled."
     },
     {
       "path": "internal/gateway/quota_rest_test.go",
@@ -38191,8 +38191,8 @@
     },
     {
       "path": "internal/gateway/responses_file_id_test.go",
-      "sha256": "9abfe83fc5a49304a4bd8581f1e9f8de13ef0f870f798266e8b987941cb01d17",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "285929e5d42cb46e461dc62579d9c7fcbfb98a1554bfa8d4db04eebae519480d",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gateway/responses_hidden_thinking_test.go",
@@ -38736,8 +38736,8 @@
     },
     {
       "path": "internal/gateway/search.go",
-      "sha256": "28bfce83df7ee95b57343f1e05e30626ff6965e0dec79bbec85db4efbcf7ad73",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow."
+      "sha256": "6ef8b8bb52434896f7bdbf58f57e8d3f42fcb100a099ed65cd12aa5d495ae211",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Advertise tool parameters and try direct image input before description unless explicitly disabled."
     },
     {
       "path": "internal/gateway/sent_split_test.go",
@@ -39566,8 +39566,8 @@
     },
     {
       "path": "internal/gateway/vision_ark_plan_test.go",
-      "sha256": "76b4ff8504c1d1998e836fd917f55c83083d2512caa80b9a71b5a9f7bfa69df2",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures."
+      "sha256": "28f58b78f9f7f109782f00c5e40471fa6f872117b45cb91002ab397ecd35fd98",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gateway/vision_cache.go",
@@ -39576,18 +39576,18 @@
     },
     {
       "path": "internal/gateway/vision_dedupe_test.go",
-      "sha256": "18dba8be6c75f59450f40eb1c97e9cbb7c897ae14cf9df66fcc3485155cf262b",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "de991d2b5f2e442cb58ce7b3701193a0fb22d0eb532e9778529fa6e493647e80",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gateway/vision_enabled_test.go",
-      "sha256": "49de9e87ebed015c41057512ca394bf11349d12b068a4e773be2e62e9d453d49",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "122ca4a9121c398153deb2ed225a5b654e4c22a5811badaaef40830d320c15e2",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gateway/vision_fallback_test.go",
-      "sha256": "7f8c11a1d0d281cbd7f4145937b323f6baca1815ed2316fb3b0b8566b21eebf0",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "6dbf44a58c8044a6fef11dcba9cafc7029de31c7cf96b49cfb656c832db75367",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gateway/vision_mcp_test.go",
@@ -39611,23 +39611,23 @@
     },
     {
       "path": "internal/gateway/vision_test.go",
-      "sha256": "ba21bde0e2a58c8f8efac7e50a800f172724c51d430005c9e13a24f94e03e7fc",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure."
+      "sha256": "b57b86ad0c1a733308ca3bc7ba6e29eb2ef4d9ef8c0ace7f00e7aaf608c44135",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gateway/vision_unknown_test.go",
-      "sha256": "b7496525255dc313eacafc443e6db2680712df80b75ae7b4a283e676410355ee",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure."
+      "sha256": "c442fd8a10d26fafd52bd1ad422e4803aa94673a63598e4ec17ec05ee0b3cebf",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gateway/vision_wait_test.go",
-      "sha256": "9effd7e4989f9009a44ac07524d82e99f2b534fb5d1e585898974f54e54b161d",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "5ab46a4be17e15ddaab23050920813737dc8c63d6f8618ba238512cbd78af550",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gateway/vision.go",
-      "sha256": "a0acb086edc10bd2b4d8d4b39e278ec7b44d3acfe2f6984a14f85689234254ef",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "69ea5bdec73ab46d9f5c824520e00016dc92baaa3518b512a7e1bbca1f574d66",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Advertise tool parameters and try direct image input before description unless explicitly disabled."
     },
     {
       "path": "internal/gateway/voyage_test.go",
@@ -40777,8 +40777,8 @@
     },
     {
       "path": "internal/gui/modelspec_test.go",
-      "sha256": "e4d6d6dfa81ebac3c5f9a1f05d306e88c27ef3dadaf388ea3e2d9c12903a47f0",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures."
+      "sha256": "60843361097917f26cac10b6be8b36dd20e2f3e3827a2994e91ad06d1c879c11",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Align isolated regression fixtures with retained provider, key-group, context-window and local-only contracts; use synthetic credentials and portable native-process/path fixtures. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gui/older_gateway_test.go",
@@ -41042,8 +41042,8 @@
     },
     {
       "path": "internal/gui/providers_settings_once_test.go",
-      "sha256": "e4238f0d404cbc1e71e0745972816d7e616a66f1f9ff541cf9092d830e79c7b7",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "7b1c789941740e9128e539fcf2c7bcd3ea99e34f19b6b49e5a4d0de7160eb87b",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/gui/providers_systemone_test.go",
@@ -41062,8 +41062,8 @@
     },
     {
       "path": "internal/gui/providers.go",
-      "sha256": "32c262c536b5317f5a9b603364ffa5bbfec6b93af27f59d2d6b24f43488657cb",
-      "reason": "Remove third-party extension integration and preserve statically compiled core features and legacy data; update related regression coverage and documentation. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove the Usage reports module, reporting APIs, tray totals and session Token/cost rendering; preserve local protocol accounting, account allowances, limits, routing diagnostics and session management. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Simplify provider forms: remove price/free/time-window and queue controls, fold connection limits, show account limits only for multiple accounts/keys, preserve saved/copy values and apply bounded queues to new GUI providers. UI preservation is covered by scripts/qa-source-provider-limits.mjs. Add key-only image setup with a fixed DieqiYun image endpoint and authenticated image model discovery, preserving ordinary providers and failed-validation state. Keep the dedicated image service only in client Image setup: omit its saved row from ordinary providers/counts while retaining image execution, and remove duplicate local-product settings entries. Visible request endpoint selection with scoped tests and saves, inline expanding test diagnostics and updated UI verification. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls. Expose the current group-qualified display name alongside the upstream model ID. Support provider-level ChatGPT speed defaults while preserving client selections."
+      "sha256": "c1b1c1145c888366d65c0d22878ec4f58ada288d6329b951f7f2e94771e621fc",
+      "reason": "Remove third-party extension integration and preserve statically compiled core features and legacy data; update related regression coverage and documentation. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove the Usage reports module, reporting APIs, tray totals and session Token/cost rendering; preserve local protocol accounting, account allowances, limits, routing diagnostics and session management. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Simplify provider forms: remove price/free/time-window and queue controls, fold connection limits, show account limits only for multiple accounts/keys, preserve saved/copy values and apply bounded queues to new GUI providers. UI preservation is covered by scripts/qa-source-provider-limits.mjs. Add key-only image setup with a fixed DieqiYun image endpoint and authenticated image model discovery, preserving ordinary providers and failed-validation state. Keep the dedicated image service only in client Image setup: omit its saved row from ordinary providers/counts while retaining image execution, and remove duplicate local-product settings entries. Visible request endpoint selection with scoped tests and saves, inline expanding test diagnostics and updated UI verification. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls. Expose the current group-qualified display name alongside the upstream model ID. Support provider-level ChatGPT speed defaults while preserving client selections. Show default image input and manual image preferences in the provider editor."
     },
     {
       "path": "internal/gui/providerswrite_test.go",
@@ -49264,8 +49264,8 @@
     },
     {
       "path": "internal/provider/channel_images_test.go",
-      "sha256": "ddfcf793f7f22f300f0349b612f3422c72c535000a0a545d33c71db09bf51263",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations."
+      "sha256": "814b95c1a3ffe50eee9e2ff863902ccbec06ea7862e750f3facb631bd1c2b00c",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Exercise default image input or explicit text-only preferences in client and gateway tests."
     },
     {
       "path": "internal/provider/chatgpt_api_models_test.go",
@@ -49714,8 +49714,8 @@
     },
     {
       "path": "internal/provider/codex_models.go",
-      "sha256": "c15660f7ced257ed310ba18d4488aa3ce863d3c33351ad3ed408b455efeaedcb",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Advertise a uniform 256K default model context, retain explicit overrides and expose adjustment from compact provider cards. Update Codex catalog version compatibility for GPT-6.3 Astra."
+      "sha256": "2240efc5fb2dbb0d5edb0813293482ee459f2e7cf26d996408e0adf083fa1f78",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Advertise a uniform 256K default model context, retain explicit overrides and expose adjustment from compact provider cards. Update Codex catalog version compatibility for GPT-6.3 Astra. Apply client image preferences separately from native model capability discovery."
     },
     {
       "path": "internal/provider/codex_price_test.go",
@@ -50910,8 +50910,8 @@
     },
     {
       "path": "internal/provider/modelprefs.go",
-      "sha256": "b1ea0f359eb2dd58332882973dce7fbbc49f40574c819f3b975471d20079258a",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls."
+      "sha256": "db1a73186e19391982b3739aa07357048f56c6cf441ef47fb179207e417d850d",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls. Apply client image preferences separately from native model capability discovery."
     },
     {
       "path": "internal/provider/models_perkey_test.go",
@@ -50925,8 +50925,8 @@
     },
     {
       "path": "internal/provider/models.go",
-      "sha256": "769936f4ea531e4dfab0831b60467df2123d90d2e582021507b8a6d89fd2ccd2",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Advertise a uniform 256K default model context, retain explicit overrides and expose adjustment from compact provider cards. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls. Resolve ID-only picker names through their original qualified key routes. Match Codex Ultra model families and support Persistent on eligible Astra Responses routes."
+      "sha256": "31b9ba3354ef53ba959881182a6f1c47b0a53e4114960ef0a1cb811397059308",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Advertise a uniform 256K default model context, retain explicit overrides and expose adjustment from compact provider cards. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls. Resolve ID-only picker names through their original qualified key routes. Match Codex Ultra model families and support Persistent on eligible Astra Responses routes. Apply client image preferences separately from native model capability discovery."
     },
     {
       "path": "internal/provider/modelspec_test.go",
@@ -51811,8 +51811,8 @@
     },
     {
       "path": "internal/provider/visible.go",
-      "sha256": "5c7da8fddda50051e16b38f4fe91de65d3cbb45f65c4f8cf961dfcf3dece834b",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads."
+      "sha256": "cd91a5e042232ca170364277f215e9b84f1f3cb6fb112a3df099e78ce265f9e2",
+      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads. Apply client image preferences separately from native model capability discovery."
     },
     {
       "path": "internal/provider/volcengine_usage_test.go",
@@ -54216,8 +54216,8 @@
     },
     {
       "path": "docs/subsystems/agent-wiring.md",
-      "sha256": "fcd9ea30491076f056700fb0a5eae464f6b0c75f08d1c3e5f569093285724374",
-      "reason": "Document external configuration precedence and Desktop profile selection and restart behavior. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls. Document adaptive Codex auth and structured request-validation failures in the integrated local core. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads. Document the runtime Codex process isolation boundary in every core build. Document Codex loopback diagnostics and reasoning mode handling."
+      "sha256": "5ca41671349335e3744b39c2d65bafdd51ae629c42df15f16bf180b487d5d86b",
+      "reason": "Document external configuration precedence and Desktop profile selection and restart behavior. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls. Document adaptive Codex auth and structured request-validation failures in the integrated local core. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads. Document the runtime Codex process isolation boundary in every core build. Document Codex loopback diagnostics and reasoning mode handling. Document default image input, manual opt-outs and fallback after an upstream refusal."
     },
     {
       "path": "cmd/uni-switch-core/main.go",

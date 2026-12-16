@@ -172,6 +172,7 @@ func TestCanceledDescriptionAsksNoOther(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	disableDirectImages(t, "probe/text")
 	u2 := &eyeUp{}
 	srv := httptest.NewServer(u2)
 	t.Cleanup(srv.Close)

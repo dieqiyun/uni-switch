@@ -73,6 +73,7 @@ func gateEyed(t *testing.T) (*Server, *gatedEye) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	disableDirectImages(t, "probe/text")
 	return New(), u
 }
 

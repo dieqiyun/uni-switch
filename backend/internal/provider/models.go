@@ -3009,7 +3009,18 @@ func catalogOf(agent string) []Entry {
 // CatalogOf is the catalog agent's lists start from, before its
 // visibility and picks narrow it (CatalogFor): every model that agent may
 // be given by name.
-func CatalogOf(agent string) []Entry { return catalogOf(agent) }
+func CatalogOf(agent string) []Entry {
+	entries := catalogOf(agent)
+	preferences := heldSettings()
+	for i := range entries {
+		e := &entries[i]
+		e.Images = ClientImages(preferences, e.Provider.ID, e.Model)
+		if e.ImageInput != nil && *e.ImageInput != e.Images {
+			e.ImageInput = new(e.Images)
+		}
+	}
+	return entries
+}
 
 func catalogKeeping(keep func(Entry) bool) []Entry { return slices.Clone(providerEntries()) }
 

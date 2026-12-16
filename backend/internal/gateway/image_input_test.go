@@ -59,6 +59,7 @@ func TestAnthropicTextOnlyToolResultImage(t *testing.T) {
 	if err := catalog.SaveLive("text", up.URL, []catalog.Model{{ID: "m", ImageInput: imageInputBool(false)}}); err != nil {
 		t.Fatal(err)
 	}
+	disableDirectImages(t, "text/m")
 	image := `{"role":"user","content":[{"type":"tool_result","tool_use_id":"call_1","content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"aGVsbG8="}}]}]}`
 	current := `{"model":"text/m","max_tokens":16,"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"call_1","content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"aGVsbG8="}}]},{"type":"text","text":"now answer"}]}]}`
 	s := New()
@@ -121,6 +122,7 @@ func TestTextOnlyModelOmitsToolImages(t *testing.T) {
 			if err := catalog.SaveLive("probe", up.URL+"/v1", []catalog.Model{{ID: "text", ImageInput: imageInputBool(false)}}); err != nil {
 				t.Fatal(err)
 			}
+			disableDirectImages(t, "probe/text")
 			rec := httptest.NewRecorder()
 			New().Handler().ServeHTTP(rec, httptest.NewRequest("POST", tc.path, strings.NewReader(tc.body)))
 			if rec.Code != 200 || strings.Contains(sent, "aGVsbG8=") || !strings.Contains(sent, "Image omitted") {
@@ -189,6 +191,7 @@ func TestTextOnlyModelOmitsHistoricalImages(t *testing.T) {
 	if err := catalog.SaveLive("probe", up.URL+"/v1", []catalog.Model{{ID: "text", ImageInput: imageInputBool(false)}}); err != nil {
 		t.Fatal(err)
 	}
+	disableDirectImages(t, "probe/text")
 	s := New()
 	for _, tc := range []struct{ path, body string }{
 		{"/v1/chat/completions", `{"model":"probe/text","custom_flag":12345678901234567890,"messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":"data:image/png;base64,aGVsbG8="}}]},{"role":"assistant","content":"seen"},{"role":"user","content":"now answer"}]}`},

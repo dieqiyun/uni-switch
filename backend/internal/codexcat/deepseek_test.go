@@ -66,10 +66,10 @@ func TestCodexCatalogDeepSeekAsDeepSeekSays(t *testing.T) {
 		t.Errorf("opencode-go/deepseek-v4.1-flash input_modalities %v; it takes images", in)
 	}
 	if v, ok := by["deepseek/deepseek-v4-pro"]["supports_image_detail_original"]; ok {
-		t.Errorf("deepseek-v4-pro takes no images; supports_image_detail_original %v", v)
+		t.Errorf("deepseek-v4-pro lacks original detail metadata, got supports_image_detail_original %v", v)
 	}
-	if in := by["deepseek/deepseek-v4-pro"]["input_modalities"].([]any); len(in) != 1 || in[0] != "text" {
-		t.Errorf("deepseek-v4-pro input_modalities %v; DeepSeek lists it text only", in)
+	if in := by["deepseek/deepseek-v4-pro"]["input_modalities"].([]any); len(in) != 2 || in[1] != "image" {
+		t.Errorf("deepseek-v4-pro input_modalities %v, want ordinary image input", in)
 	}
 	for _, slug := range []string{"moonshot/kimi-k3", "zai/glm-5.2", "group/deepseek", "x/deepseek-r1-distill-qwen-32b"} {
 		e := by[slug]

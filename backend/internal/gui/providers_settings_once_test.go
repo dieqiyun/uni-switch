@@ -36,7 +36,7 @@ func TestProviderListReadsSettingsOnce(t *testing.T) {
 	}
 	// image answers of other providers' models too, as a long-used
 	// uni-switch's settings hold
-	images := map[string]bool{"relay/model-7": true}
+	images := map[string]bool{"relay/model-7": true, "relay/model-6": false}
 	for i := range 200 {
 		images[fmt.Sprintf("other-%d/some-model-%d", i%50, i)] = i%2 == 0
 	}
@@ -76,8 +76,11 @@ func TestProviderListReadsSettingsOnce(t *testing.T) {
 	if m := byID["model-7"]; !m.Images || !m.ImageSet {
 		t.Errorf("the user's image answer is lost: %+v", m)
 	}
-	if m := byID["model-8"]; m.ImageSet {
-		t.Errorf("an image answer nobody gave: %+v", m)
+	if m := byID["model-8"]; !m.Images || !m.Own || m.ImageSet {
+		t.Errorf("missing default image input: %+v", m)
+	}
+	if m := byID["model-6"]; m.Images || !m.Own || !m.ImageSet {
+		t.Errorf("manual image opt-out or reset value lost: %+v", m)
 	}
 	if m := byID["model-9"]; m.Output != 64000 {
 		t.Errorf("the user's reply limit is lost: %+v", m)

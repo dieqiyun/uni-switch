@@ -101,7 +101,7 @@ func catalogFor(agent string) (shown, hidden []Entry) {
 // ListedFor is the catalog agent's visibility gives it, the models it may
 // pick to show or not among, and what the visibility keeps from it.
 func ListedFor(agent string) (listed, kept []Entry) {
-	all := catalogOf(agent)
+	all := CatalogOf(agent)
 	names, ok := VisibleTo(agent)
 	if !ok {
 		return InOrder(agent, all), nil

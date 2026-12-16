@@ -198,7 +198,7 @@ func TestDshSettingsEndpoint(t *testing.T) {
 // tokens of context and 256K out.
 func TestDshModelLimits(t *testing.T) {
 	dshTempHome(t)
-	visionOff(t) // else v/see describes images to v/plain, which takes them then
+	visionOff(t)
 	if err := saveWindowFixture(provider.Provider{ID: "v", Name: "V", Chat: "https://example.test/v1", Key: "k", Models: []string{"see", "plain"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +218,7 @@ func TestDshModelLimits(t *testing.T) {
     - id: v/plain
       name: plain · V
       contextWindow: 256000
-      input: [text]`
+      input: [text, image]`
 	if !strings.Contains(s, want) || strings.Count(s, "contextWindow") != 2 {
 		t.Fatalf("models:\n%s", s)
 	}

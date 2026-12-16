@@ -38,6 +38,9 @@ func TestDescribedModelTakesImages(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	if err := provider.SetModelImage("v/plain", imageInputBool(false)); err != nil {
+		t.Fatal(err)
+	}
 	plain := func() catalog.Model {
 		for _, m := range uniSwitchModels("dsh") {
 			if m.ID == "v/plain" {

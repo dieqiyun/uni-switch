@@ -120,7 +120,7 @@ func readMiniMax(t *testing.T, path string) (miniMaxFile, string) {
 // default and variant they had.
 func TestMiniMaxCode(t *testing.T) {
 	home, path := miniMaxHome(t)
-	visionOff(t) // flash is text-only only while no model describes images to it
+	visionOff(t)
 	a := miniMax(home)
 	if a.Path != path || !a.Detected() {
 		t.Fatalf("path %q, detected %v", a.Path, a.Detected())
@@ -148,7 +148,7 @@ func TestMiniMaxCode(t *testing.T) {
 		deep.Capabilities["support_image"] != true {
 		t.Fatalf("deep:\n%s", raw)
 	}
-	if flash.Reasoning || flash.Thinking.EffortOptions != nil || flash.Capabilities != nil || flash.Limit.Context != 256000 {
+	if flash.Reasoning || flash.Thinking.EffortOptions != nil || flash.Capabilities["support_image"] != true || flash.Limit.Context != 256000 {
 		t.Fatalf("flash:\n%s", raw)
 	}
 	if c.CustomProvider["work"].Options["apiKey"] != "sk-mine" || c.Provider["minimax"] == nil || c.Memory["enabled"] != false ||
