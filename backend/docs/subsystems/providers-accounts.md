@@ -8,6 +8,24 @@ an existing account without one takes the startup environment. Missing
 configuration fails locally before opening a callback or refreshing a token.
 See [OAuth configuration](../../../docs/google-oauth.md).
 
+## ChatGPT speed and Codex modes
+
+`Provider.ChatGPTTier` stores `chatgptTier` as empty (follow the client),
+`priority` (Fast) or `ultrafast`. This setting applies to GPT models on
+OpenAI-compatible providers and the Codex subscription. An omitted value on
+edit preserves the setting. An explicit empty string clears it. An account's
+own model list controls which service tiers and reasoning modes it supports.
+
+`catalog.CodexFamily` recognizes Sol, Terra and Astra versions, dated
+snapshots and model aliases. `entryFor` offers Ultra after Max, respecting
+the user's selected levels. `Provider.ListedEfforts` adds Persistent for
+eligible Astra versions starting at 6.3 on Responses. A Chat-only route,
+Bedrock and Vertex do not advertise the mode. `TestAstraCatalogLevels`
+checks positive and negative examples. The compatibility references are
+[Magpie's family rules](https://github.com/yetone/magpie/blob/v0.1.6578/internal/provider/ultra.go),
+[its Persistent rules](https://github.com/yetone/magpie/blob/v0.1.6578/internal/provider/persistent.go)
+and the [Codex catalog](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/models-manager/models.json).
+
 ## Named API key groups
 
 GUI-created API providers set `Provider.KeyGroups`; existing providers enable it

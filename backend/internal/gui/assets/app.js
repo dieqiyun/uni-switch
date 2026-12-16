@@ -8450,6 +8450,7 @@ function drawEditor(p, presetID) {
       ? { id: pr.id, name: pr.name, preset: pr.id, key: "", chosen: [], extra: [], headers: [] }
       : { id: "", name: "", preset: "", chat: "", responses: "", anthropic: "", decide: "", catalog: "", key: "", api: "openai", chosen: [], extra: [], headers: [], icon: "" });
   const source = p || (draft.copyOf && providers.providers.find(x => x.id === draft.copyOf));
+  draft.chatgptTier ??= source?.chatgptTier || "";
   const configured = ["chat", "responses", "anthropic", "gemini", "decide"].filter(k => source?.[k]);
   // Preserve imported multi-protocol and Gemini configurations until explicitly converted.
   const familyForm = !p?.account && (custom || pr?.id === "dieqiyun") &&
@@ -8585,6 +8586,21 @@ function drawEditor(p, presetID) {
   // the Key header row, shown while the provider has a third-party
   // Anthropic API, which is sent its key in both headers by default
   let showAuth = () => {};
+  const supportsGPT = () => p?.account ? p.account.agent === "codex" :
+    draft.requestAPI ? ["chat", "responses"].includes(draft.requestAPI) : !!(activeURL("chat") || activeURL("responses"));
+  let showSpeed = () => {};
+  const advIn = el("div", "inner");
+  if (p?.account?.agent === "codex" || familyForm || (!p?.account && supportsGPT())) {
+    const title = t("ChatGPT speed");
+    const speed = segs([["", t("Follow client")], ["priority", "Fast"], ["ultrafast", "Ultrafast"]], draft.chatgptTier, value => { draft.chatgptTier = value; });
+    speed.classList.add("chatgpt-speed");
+    speed.setAttribute("role", "group");
+    speed.setAttribute("aria-label", title);
+    const row = field(title, speed, t("Applies to GPT requests without a speed setting. Faster modes may cost more and depend on your provider."));
+    showSpeed = () => { for (const node of row) node.style.display = supportsGPT() ? "" : "none"; };
+    advIn.append(...row);
+    showSpeed();
+  }
   // the Compaction row, shown while the provider has a Responses API
   // (Provider.CarriesCompaction): Codex's own compaction can go only there
   let showCompaction = () => {};
@@ -8622,6 +8638,7 @@ function drawEditor(p, presetID) {
 
       showTLS();
       showAuth();
+      showSpeed();
       showCompaction();
     };
     url = input(draft[apiField[draft.api]], urlHint(draft.api), "url");
@@ -8685,7 +8702,6 @@ function drawEditor(p, presetID) {
   const of = editing;
   adv.onfold = (open) => { advanced = { of, open }; };
   adv.append(el("summary", "", t("Advanced")));
-  const advIn = el("div", "inner");
   adv.append(advIn);
   const routingFields = window.bootPrefs?.uniSwitch ? advIn : ed;
 
@@ -8757,6 +8773,7 @@ function drawEditor(p, presetID) {
       if (picked === false) return pickError();
       const body = { id: p.id, models: draft.chosen, noModels: noneChosen(), bestInFamily: bestChosen(), hiddenDrawers: draft.hiddenDrawers, hiddenVideomakers: draft.hiddenVideomakers, fallback: draft.fallback, contexts: cx.map, outputs: ox.map, compacts: cpx.map, proxy, accountProxies: own.map, maxConcurrency, maxAccounts, ...queue, priceRate, rateWindows, modelPrefs: modelPrefsOfDraft(), pinUpstream: !!draft.pinUpstream, countFree: !!draft.countFree, ...(p.carriesCompaction ? { nativeCompaction: !!draft.nativeCompaction } : {}), ...routingOfDraft(p) };
       saving(saveBtn, t("Saving…"));
+      if (supportsGPT()) body.chatgptTier = draft.chatgptTier;
       saveAccountModelsDraft(picked).then(() => providerAction("save", body, t("{name} saved", { name: p.name })), (e) => { doneSaving(saveBtn); editorError(e.message || String(e)); }); };
     bar.append(cancel, saveBtn);
     ed.append(bar);
@@ -9137,7 +9154,7 @@ function drawEditor(p, presetID) {
       const oldURL = draft[draft.requestAPI] || draft.chat || draft.responses || draft.anthropic;
       if (!draft[api]) draft[api] = cur?.[api] || (oldURL && respellURL(oldURL, api)) || pr[api];
       draft.requestAPI = api;
-      drawFamily(); draw(); refreshEndpoints(); showCompaction(); showAuth();
+      drawFamily(); draw(); refreshEndpoints(); showCompaction(); showAuth(); showSpeed();
     };
   } else if (pr?.regions?.length) {
     // Bedrock's ten regions don't fit the width: they scroll
@@ -9390,6 +9407,8 @@ function drawEditor(p, presetID) {
     body.countFree = !!draft.countFree;
     if (tlsTakes()) { body.insecureTLS = !!draft.insecureTLS && onHTTPS(); body.http1 = !!draft.http1 && onHTTPS(); }
     if (custom) body.limitRestOff = !!draft.limitRestOff;
+    if (supportsGPT()) body.chatgptTier = draft.chatgptTier;
+    else if (source?.chatgptTier) body.chatgptTier = "";
     if (p?.takesImageFiles) body.imageFilesOff = !!draft.imageFilesOff;
     if (p ? p.takesPassErrors : custom) body.passErrors = !!draft.passErrors;
     if (!decideOnly(p || pr)) body.nativeCompaction = !!draft.nativeCompaction && carriesCompaction();

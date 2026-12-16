@@ -39,6 +39,7 @@ try{
     const removed=async()=>assert.equal(await page.locator('.editor .price-rate, .editor .count-free, .editor .rate-windows, .editor .queue-limit, .editor .queue-wait, .editor .headers, .editor .extra-body, .editor .reply-headers, .editor .pass-headers, .editor .proxy-pick, .editor .acct-proxies, .editor .connection-limits, .editor input.concurrency, .editor .max-accounts, .editor .rpm').count(),0,'removed settings have no controls');
     const save=async()=>{await page.locator('.editor > .bar .primary').click();await page.locator('.editor').waitFor({state:'detached'});};
     const unfold=async()=>{await page.locator('.editor .advanced > summary').click();await removed();};
+    const speed=page.locator('.editor .advanced .chatgpt-speed');
     const checkRouting=async()=>{
      const rows=page.locator('.editor .route-pick');
      assert.equal(await rows.count(),3);
@@ -54,6 +55,11 @@ try{
     await removed();
     assert.equal(await page.locator('.editor .advanced').evaluate(d=>d.open),false);
     await page.locator('.editor .advanced > summary').click();
+    assert.equal(await speed.locator('.opt').first().getAttribute('aria-pressed'),'true');
+    await page.locator('.provider-family[data-family="anthropic"]').click();
+    assert.equal(await speed.isVisible(),false);
+    await page.locator('.provider-family[data-family="openai"]').click();
+    await speed.getByText('Fast',{exact:true}).click();
     await removed();
     await page.evaluate(()=>renderProviders());await removed();
     const key=page.locator('.editor input[type="password"]').first();
@@ -65,6 +71,7 @@ try{
     const before=new Set((await directory()).providers.map(p=>p.id));
     await save();
     const created=(await directory()).providers.find(p=>!before.has(p.id));assert.ok(created);
+    assert.equal(created.chatgptTier,'priority');
     assert.equal(created.queueLimit,20);assert.equal(created.queueWait,120);
     assert.equal(created.proxy,'','new providers follow the global proxy');
     assert.deepEqual(created.headers||{},{});assert.deepEqual(created.extraBody||{},{});
@@ -86,6 +93,7 @@ try{
     };
     await open(legacy);await removed();
     await checkRouting();
+    await speed.getByText('Ultrafast',{exact:true}).click();
     await page.setViewportSize({width:760,height:600});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(engine==='chromium'&&lang==='zh'){
@@ -94,6 +102,7 @@ try{
     }
     await save();
     legacy=(await directory()).providers.find(p=>p.id===id);
+    assert.equal(legacy.chatgptTier,'ultrafast');
     for(const [field,value] of Object.entries({queueLimit:7,queueWait:33,priceRate:0.8,countFree:true,maxConcurrency:2,maxAccounts:1,maxRPM:25}))assert.equal(legacy[field],value,field);
     assert.deepEqual(legacy.rateWindows,windows);
     transportKept(legacy);
@@ -103,6 +112,7 @@ try{
     const copy=(await directory()).providers.find(p=>!beforeCopy.has(p.id));
     assert.ok(copy);assert.equal(copy.queueLimit,7);assert.equal(copy.queueWait,33);assert.deepEqual(copy.rateWindows,windows);assert.equal(copy.priceRate,0.8);assert.equal(copy.countFree,true);
     transportKept(copy);
+    assert.equal(copy.chatgptTier,'ultrafast');
     // With one key, a saved account limit is hidden and preserved, along with zero waits.
     const single={...seeded,id:id+'-single',name:id+'-single',key:'qa-only-'+id,queueLimit:0,queueWait:0};
     assert.ok((await context.request.post(api('provider/save'),{data:single})).ok());
@@ -119,6 +129,8 @@ try{
      saves.push(route.request().postDataJSON());await route.fulfill({json:await directory()});
     });
     await open(account);await removed();await checkRouting();
+    assert.equal(await speed.locator('.opt.on').innerText(),'Ultrafast');
+    await speed.locator('.opt').first().click();
     const routingRows=page.locator('.editor .advanced .route-pick');
     for(const row of await routingRows.all())await row.locator('.opt').nth(1).click();
     await page.locator('.editor .advanced > summary').click();
@@ -126,6 +138,7 @@ try{
     await save();
     const accountSave=saves.at(-1);assert.equal(accountSave.id,account.id);assert.equal(accountSave.priceRate,0.8);assert.deepEqual(accountSave.rateWindows,windows);assert.equal(accountSave.countFree,true);assert.equal(accountSave.queueWait,33);
     assert.equal(accountSave.routing,'order');assert.equal(accountSave.sink,true);assert.equal(accountSave.affinity,'session');
+    assert.equal(accountSave.chatgptTier,'');
     assert.equal(accountSave.proxy,'direct');assert.deepEqual(accountSave.accountProxies,nativeProxies);
     assert.equal(accountSave.maxConcurrency,2);assert.equal(accountSave.maxAccounts,1);assert.equal(accountSave.maxRPM,25);
     assert.deepEqual(errors,[]);

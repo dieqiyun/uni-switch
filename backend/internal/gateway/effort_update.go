@@ -119,6 +119,7 @@ func withEffortUpdates(conv, who, model, effort string, body []byte) ([]byte, bo
 	_, prev := q["previous_response_id"]
 	_, managed := q["context_management"]
 	if prev || managed || string(q["truncation"]) == `"auto"` || effort == "" || effort == "none" ||
+		effort == "persistent" || effort == "disabled" ||
 		bytes.Contains(q["input"], []byte(`"configuration_update"`)) {
 		delete(effortThreads.m, k)
 		return nil, false

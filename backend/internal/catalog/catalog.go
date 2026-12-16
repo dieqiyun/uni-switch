@@ -1470,24 +1470,28 @@ func lookupAs[T any](id string, table map[string]T, spellings bool) (T, bool) {
 // lookupIn is lookupAs for a bare id, the user's word heard only with
 // user, as contextIn.
 func lookupIn[T any](b string, table map[string]T, spellings, user bool) (T, bool) {
-	if v, ok := found(b, table); ok {
+	return lookupBy(b, func(id string) (T, bool) { return found(id, table) }, spellings, user)
+}
+
+func lookupBy[T any](b string, match func(string) (T, bool), spellings, user bool) (T, bool) {
+	if v, ok := match(b); ok {
 		return v, true
 	}
 	if s, ok := userSame(b, user); ok {
-		if v, ok := lookupIn(s, table, true, false); ok {
+		if v, ok := lookupBy(s, match, true, false); ok {
 			return v, true
 		}
 	}
 	if r, _, ok := renamed(b); ok {
-		if v, ok := found(r, table); ok {
+		if v, ok := match(r); ok {
 			return v, true
 		}
 	}
 	if n, ok := normalFor(b); spellings && ok {
-		return found(n, table)
+		return match(n)
 	}
 	if t, ok := untagged(b); spellings && ok {
-		return lookupIn(t, table, true, user)
+		return lookupBy(t, match, true, user)
 	}
 	var zero T
 	return zero, false

@@ -1913,7 +1913,7 @@ func (s *Server) gemini(w http.ResponseWriter, r *http.Request) {
 	}
 	// one spelling, for what reads the body after — the images a model
 	// that can't see is shown in words of (image_input.go) too (#934)
-	body = geminiCamel(body)
+	body = geminiCamel(jsonEnvelope(body))
 	var err error
 	if err := decodeRequest(body, &struct{}{}); err != nil {
 		writeError(w, provider.Gemini, 400, err.Error())
@@ -3116,8 +3116,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 		}
 		// a member sent fast is, in its vendor's words, where its model
 		// has a fast mode; else it goes as the agent asked
-		fast := c.fast && provider.CanFast(c.p, c.model)
-		ownFast := fast && provider.OwnFast(c.p, c.model)
+		defaultTier := c.p.ChatGPTDefaultTier(c.model)
+		if c.fast || tierAsked != "" {
+			defaultTier = ""
+		}
+		fast := c.fast && provider.CanFast(c.p, c.model) || defaultTier != ""
+		ownFast := fast && (provider.OwnFast(c.p, c.model) || defaultTier != "" && c.p.Account == nil)
 		if fast && (!ownFast || from == provider.Chat || from == provider.Responses) {
 			// the user's own provider is never sent Claude's speed "fast"
 			// in the agent's words, which a relay of theirs may turn
@@ -3127,7 +3131,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 		}
 		// a pick sent Ultrafast (#1954) asks for it in OpenAI's words; in
 		// Claude's, which have none, the try carries it (withUltra)
-		ultra := fast && c.ultra && !ownFast
+		ultra := fast && c.ultra && !ownFast || defaultTier == "ultrafast"
 		if ultra && (from == provider.Chat || from == provider.Responses) {
 			attemptBody = withFields(attemptBody, map[string]any{"service_tier": "ultrafast"})
 		}
@@ -5693,7 +5697,8 @@ func (s *Server) passthrough(w http.ResponseWriter, r *http.Request, p provider.
 	// reasoning off at a level the model turned away before (below), at its
 	// lowest
 	asked := bodyEffort(proto, body)
-	effort := fitFor(p, model, asked)
+	want := codexEffort(proto, asked, model)
+	effort := protocolEffort(proto, p, model, fitFor(p, model, want))
 	if offEffort(effort) && s.turnedAway(p, model, effort, proto) {
 		effort = onEffort(p, model)
 	}
@@ -6838,7 +6843,7 @@ func (s *Server) forwardTranslated(ctx context.Context, p provider.Provider, to 
 		r.Effort, r.ThinkOff, r.Thinking, req = "", false, false, &r
 	}
 	if req.Effort != "" {
-		if e := fitFor(p, model, req.Effort); e != req.Effort {
+		if e := protocolEffort(to, p, model, fitFor(p, model, req.Effort)); e != req.Effort {
 			r := *req
 			r.Effort, req = e, &r
 		}
@@ -7012,6 +7017,9 @@ func (s *Server) forwardTranslated(ctx context.Context, p provider.Provider, to 
 		if req.OwnTier && req.Tier == "" && isOwnFast(ctx) && (to == provider.Chat || to == provider.Responses) {
 			r := *req
 			r.Tier, req = "priority", &r
+			if isUltra(ctx) {
+				r.Tier = "ultrafast"
+			}
 		}
 		// a pick sent Ultrafast from an agent on Claude's API, whose words
 		// for it are speed "fast" (#1954): on the ChatGPT backend alone
@@ -8545,6 +8553,19 @@ func streamOf(body []byte) bool {
 	return v.Stream
 }
 
+// Only discard framing outside the JSON object. Never splice or complete a partial request.
+func jsonEnvelope(body []byte) []byte {
+	body = bytes.TrimPrefix(body, []byte("\xef\xbb\xbf"))
+	if len(body) > 0 && (body[len(body)-1] == 0 || isJSONSpace(body[len(body)-1])) {
+		if trimmed := bytes.TrimRight(body, "\x00 \r\n\t"); len(trimmed) > 0 && trimmed[len(trimmed)-1] == '}' && bytes.IndexByte(body[len(trimmed):], 0) >= 0 {
+			return trimmed
+		}
+	}
+	return body
+}
+
+const loopbackAdvice = ". If using a proxy or accelerator, bypass 127.0.0.1, localhost and ::1, then retry"
+
 // decodeRequest requires one complete JSON object before fields are rewritten
 // or a request is routed. In particular, null is not an empty object.
 func decodeRequest(body []byte, dst any) error {
@@ -8569,7 +8590,14 @@ func decodeRequestWith(body []byte, dst any, decode func([]byte, any) error) err
 			}
 			return errors.New("invalid request: a field has an invalid type")
 		}
-		return errors.New("invalid request: request body must contain one complete, valid JSON object")
+		var syntax *json.SyntaxError
+		if errors.As(err, &syntax) {
+			if err.Error() == "unexpected end of JSON input" {
+				return errors.New("invalid request: incomplete JSON request body" + loopbackAdvice)
+			}
+			return fmt.Errorf("invalid request: expected one complete JSON object (invalid data at byte %d)%s", syntax.Offset, loopbackAdvice)
+		}
+		return errors.New("invalid request: could not decode request fields")
 	}
 	return nil
 }
@@ -8614,6 +8642,7 @@ func unflat(id string) string {
 // requestModel checks the envelope without restricting vendor-specific fields.
 // Only a model with surrounding whitespace needs its body rewritten.
 func requestModel(body []byte) ([]byte, string, error) {
+	body = jsonEnvelope(body)
 	var q struct {
 		Model string `json:"model"`
 	}

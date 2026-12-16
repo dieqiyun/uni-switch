@@ -282,6 +282,9 @@ func (s *Server) codexBackend(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		body, _ = codexInput(body, false)
+		if rest == "/responses" && !apiKey(r.Header) && askedTier(body) == "" {
+			body = codexSignedInTier(r, model, body)
+		}
 		if r.Header.Get(AccountHeader) != "" {
 			// relayed as it came, it would go to Codex's own sign-in only
 			writeError(w, provider.Responses, 400, AccountHeader+" names one of uni-switch's Codex accounts, and Codex isn't signed in to ChatGPT here with any on in uni-switch")
@@ -752,6 +755,22 @@ func compactOn(r *http.Request, model string) *provider.Provider {
 		return &others[0]
 	}
 	return nil
+}
+
+// Keep the native sign-in and passthrough intact when there is no pool.
+func codexSignedInTier(r *http.Request, model string, body []byte) []byte {
+	p, _, ok := provider.Resolve("codex/" + model)
+	if !ok || p.Off || p.Account == nil || p.ChatGPTDefaultTier(model) == "" {
+		return body
+	}
+	if id := provider.CodexSignedInAccount(); id == "" || id != r.Header.Get("chatgpt-account-id") {
+		return body
+	}
+	tier := p.ChatGPTTier
+	if tier == "ultrafast" && !takesTier(candidate{p: p, model: model}, tier) {
+		tier = "priority"
+	}
+	return withFields(body, map[string]any{tierField: tier})
 }
 
 // codexAccounts is what a request for one of Codex's own models is served

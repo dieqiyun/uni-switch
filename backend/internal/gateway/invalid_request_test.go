@@ -1,12 +1,55 @@
 package gateway
 
 import (
+	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/klauspost/compress/zstd"
 )
+
+func TestLoopbackJSONTransport(t *testing.T) {
+	server, upstream := fasted(t)
+	const original = `{"model":"oa/gpt-6.1-sol","input":"你好\u0000"}`
+	if raw := original + "\r\n"; string(jsonEnvelope([]byte(raw))) != raw {
+		t.Fatal("changed valid request whitespace")
+	}
+	compressor, err := zstd.NewWriter(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer compressor.Close()
+	for _, raw := range []string{original + "\x00\x00", "\xef\xbb\xbf" + original + "\r\n\x00"} {
+		var wire bytes.Buffer
+		encoder := gzip.NewWriter(&wire)
+		encoder.Write([]byte(raw))
+		encoder.Close()
+		for encoding, data := range map[string][]byte{"": []byte(raw), "gzip": wire.Bytes(), "zstd": compressor.EncodeAll([]byte(raw), nil)} {
+			request := httptest.NewRequest("POST", "/v1/responses", bytes.NewReader(data))
+			request.Header.Set("Authorization", "Bearer "+TokenFor("codex"))
+			request.Header.Set("Content-Encoding", encoding)
+			reply := httptest.NewRecorder()
+			server.Handler().ServeHTTP(reply, request)
+			if reply.Code != 200 {
+				t.Fatalf("%q: %d %s", encoding, reply.Code, reply.Body)
+			}
+			_, _, _, sent := upstream.last(t)
+			if sent["input"] != "你好\x00" {
+				t.Fatalf("input changed: %v", sent)
+			}
+		}
+	}
+	for _, raw := range []string{original + "\x00{}", original + original, original + " garbage", `{"model":"private","input":"cut`, "{\x00}"} {
+		_, _, err := requestModel([]byte(raw))
+		if err == nil || strings.Contains(err.Error(), "private") || !strings.Contains(err.Error(), "127.0.0.1") {
+			t.Errorf("invalid body diagnosis: %v", err)
+		}
+	}
+}
 
 func TestInvalidRequestParsers(t *testing.T) {
 	for _, parse := range []struct {
@@ -36,7 +79,7 @@ func TestInvalidRequestParsers(t *testing.T) {
 func TestInvalidRequestHTTPShapes(t *testing.T) {
 	fresh(t)
 	s := New()
-	for _, path := range []string{"/v1/chat/completions", "/chat/completions", "/v1/responses", "/responses", "/v1/messages", "/messages", "/v1/messages/count_tokens", "/v1beta/models/qa:generateContent", "/v1beta/models/qa:streamGenerateContent?alt=sse", "/v1beta/models/qa:countTokens"} {
+	for _, path := range []string{"/v1/chat/completions", "/chat/completions", "/v1/responses", "/responses", CodexPath + "/responses", "/v1/messages", "/messages", "/v1/messages/count_tokens", "/v1beta/models/qa:generateContent", "/v1beta/models/qa:streamGenerateContent?alt=sse", "/v1beta/models/qa:countTokens"} {
 		for _, body := range []string{"", " \n", "null", "[]", `{"model":`, `{"stream":true,"model":`, `{"model":"qa","generation_config":{}} trailing`, `{"model":42}`} {
 			// Gemini takes its model from the URL and replaces the body model.
 			if strings.Contains(path, "v1beta") && body == `{"model":42}` {

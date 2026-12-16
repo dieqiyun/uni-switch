@@ -1,5 +1,23 @@
 # Agent wiring
 
+## Codex loopback and model menus
+
+`realProxyProbe` checks the gateway identity and posts a synthetic UTF-8
+request with an empty model through the same proxy. Validation stops the
+probe before inference. It sends no client credentials or conversation.
+`codexGatewayEnv` extends the managed daemon's proxy exclusions on restart
+when the selected uni-switch endpoint or native Codex route is on loopback.
+It keeps external proxy settings and leaves the system environment alone.
+Separately launched clients and system-wide proxy modes may need a direct
+rule for `127.0.0.1`, `localhost` and `::1` in the accelerator.
+
+`codexEnableEfforts` extends the desktop menu from the current catalog.
+`codexcat.entryLevels` keeps vendor descriptions and fills missing metadata
+when the account list has advanced beyond the local cache. A supported
+Astra entry gets a Persistent budget of 86,400 seconds with a 43,200-second
+refresh interval if the provider supplied none. See `TestCodexAstraCatalog`,
+`TestAstraCacheAndRelay`, `TestRealProxyProbe` and `TestCodexGatewayEnv`.
+
 ## Explicit provider selection in uni-switch
 
 The client-first Providers page's Use action loads an independent picker via

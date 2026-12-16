@@ -16,6 +16,31 @@ import (
 	"github.com/dieqiyun/uni-switch/backend/internal/testenv"
 )
 
+func TestCodexGatewayEnv(t *testing.T) {
+	home := t.TempDir()
+	env := []string{"HTTP_PROXY=http://127.0.0.1:6789", "no_proxy=internal.example,localhost", "PATH=qa"}
+	for _, tc := range []struct {
+		config string
+		local  bool
+	}{
+		{`openai_base_url = "http://127.0.0.1:3425/backend-api/codex"`, true},
+		{"model_provider = \"uni-switch\"\n[model_providers.uni-switch]\nbase_url = \"http://localhost:1234/v1\"", true},
+		{`openai_base_url = "https://example.com/backend-api/codex"`, false},
+		{`model_provider = "other"`, false},
+	} {
+		if err := os.WriteFile(filepath.Join(home, "config.toml"), []byte(tc.config), 0600); err != nil {
+			t.Fatal(err)
+		}
+		want := env
+		if tc.local {
+			want = []string{env[0], env[2], "NO_PROXY=internal.example,localhost,127.0.0.1,::1", "no_proxy=internal.example,localhost,127.0.0.1,::1"}
+		}
+		if got := codexGatewayEnv(home, env); !slices.Equal(got, want) || !slices.Equal(codexGatewayEnv(home, got), want) {
+			t.Errorf("%s: got %v", tc.config, got)
+		}
+	}
+}
+
 func TestIsManagedDaemon(t *testing.T) {
 	for args, want := range map[string]bool{
 		"/Users/me/.codex/packages/standalone/current/bin/codex app-server --managed-daemon --listen unix://": true,

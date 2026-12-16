@@ -1,6 +1,9 @@
 package agent
 
 import (
+	"context"
+	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -210,8 +213,8 @@ func systemBypassed(host string, bypass []string) bool {
 }
 
 // proxyProbe says whether a request for base sent through proxy is answered
-// by uni-switch: its gateway's GET / names it. A proxy's own 502, or anything
-// else that isn't uni-switch, is not. A socks proxy is asked as Codex asks it:
+// by uni-switch: GET / identifies it and POST /responses checks JSON uploads.
+// A socks proxy is asked as Codex asks it:
 // as an HTTP one at the same address, since its reqwest has no SOCKS. A var
 // for tests.
 var proxyProbe = realProxyProbe
@@ -224,12 +227,33 @@ func realProxyProbe(base, proxy string) bool {
 	if strings.HasPrefix(strings.ToLower(p.Scheme), "socks") {
 		p.Scheme = "http"
 	}
-	c := &http.Client{Timeout: 3 * time.Second, Transport: &http.Transport{Proxy: http.ProxyURL(p)}}
-	res, err := c.Get(strings.TrimSuffix(base, "/") + "/")
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	c := &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(p)}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	defer c.CloseIdleConnections()
+	root := strings.TrimSuffix(base, "/")
+	info, err := http.NewRequestWithContext(ctx, "GET", root+"/", nil)
 	if err != nil {
 		return false
 	}
-	return answersAsUniSwitch(res)
+	res, err := c.Do(info)
+	if err != nil || !answersAsUniSwitch(res) {
+		return false
+	}
+	// A GET can pass while the proxy truncates JSON uploads. An empty model
+	// exercises the real parser and always stops before provider selection.
+	probe, err := http.NewRequestWithContext(ctx, "POST", root+"/responses", strings.NewReader(`{"input":"uni-switch 你好","model":""}`))
+	if err != nil {
+		return false
+	}
+	probe.Header.Set("Content-Type", "application/json")
+	res, err = c.Do(probe)
+	if err != nil {
+		return false
+	}
+	defer res.Body.Close()
+	var reply struct{ Error struct{ Message string } }
+	return res.StatusCode == http.StatusBadRequest && json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&reply) == nil && reply.Error.Message == "invalid request: model must be a nonempty string"
 }
 
 // codexThroughProxy says whether Codex, configured by cfg, gets to the
@@ -256,7 +280,7 @@ func codexProxyOK(cfg, base string) bool {
 // how to get it there.
 func codexProxiedDetail(base, proxy, from string) string {
 	host := strings.TrimPrefix(base, "http://")
-	d := "Codex sends its requests for uni-switch (" + host + ") through the proxy at " + netproxy.Redact(proxy) + ", set in " + from + ", and that proxy doesn't pass them on to uni-switch: every turn fails, with 502 Bad Gateway, whichever model it is on. " +
+	d := "Codex sends its requests for uni-switch (" + host + ") through the proxy at " + netproxy.Redact(proxy) + ", set in " + from + ", and the gateway check failed. The proxy may block the connection or change the JSON request body. " +
 		"Have the proxy send 127.0.0.1 direct (a DIRECT rule for 127.0.0.0/8, or rule mode rather than global), "
 	switch {
 	case strings.Contains(strings.ToUpper(from), "_PROXY"):

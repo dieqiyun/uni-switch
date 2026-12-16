@@ -935,7 +935,7 @@ func effortOf(s string) string {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "minimal", "none":
 		return "low"
-	case "low", "medium", "high", "xhigh", "max":
+	case "low", "medium", "high", "xhigh", "max", "persistent":
 		return strings.ToLower(s)
 	case "ultra": // Codex's max, with its own agents to hand work to
 		return "max"
@@ -976,6 +976,9 @@ func ByStrength(efforts []string) []string {
 // it for Codex's picker; uni-switch offers it on Copilot's gpt-6.1-sol, #656):
 // it is sent as max, or the nearest the model has below it.
 func fitEffort(want string, levels []string) string {
+	if want == "persistent" && !slices.Contains(levels, want) {
+		want = "ultra"
+	}
 	if want == "ultra" {
 		want = "max"
 		levels = slices.DeleteFunc(slices.Clone(levels), func(l string) bool { return l == "ultra" })
@@ -992,7 +995,7 @@ func budgetOf(effort string) int {
 		return 10000
 	case "high":
 		return 24000
-	case "xhigh", "max":
+	case "xhigh", "max", "persistent":
 		return 32000
 	}
 	return 10000

@@ -358,6 +358,11 @@ func entriesAt(ms []catalog.Model, after int, effort string) []any {
 	for i, m := range ms {
 		if raw, ok := own[strings.TrimPrefix(m.ID, "codex/")]; ok && strings.HasPrefix(m.ID, "codex/") {
 			e := ownEntry(raw, m.ID, shownName(m), after+i+1)
+			// A refreshed account list may already have the new modes while
+			// models_cache.json still describes the previous client.
+			if slices.Contains(m.Efforts, "ultra") || slices.Contains(m.Efforts, "persistent") {
+				entryLevels(e, m, effort)
+			}
 			// the window as uni-switch resolves it — the one the user set,
 			// else the account's list's — not the cache's, which is what
 			// uni-switch last handed Codex (#674)
@@ -401,7 +406,7 @@ func entriesAt(ms []catalog.Model, after int, effort string) []any {
 		// in (Fast, see provider.codexListed)
 		if v1 && (strings.HasPrefix(m.ID, "codex/") || m.Fast) {
 			e.MultiAgent = "v1"
-		} else if m.AgentsV2 {
+		} else if m.AgentsV2 || strings.HasPrefix(m.ID, "codex/") && slices.Contains(m.Efforts, "ultra") {
 			e.MultiAgent = "v2"
 		}
 		if m.Images {
@@ -462,7 +467,12 @@ func entriesAt(ms []catalog.Model, after int, effort string) []any {
 			e.DetailOriginal = m.Images && strings.HasPrefix(m.ID, "deepseek/")
 		}
 		for _, ef := range m.Efforts {
-			e.Efforts = append(e.Efforts, level{Effort: ef})
+			l := level{Effort: ef}
+			if ef == "persistent" {
+				l.Description = "Keep working on long-running tasks"
+				e.Messages = persistentMessages(m, e.Messages)
+			}
+			e.Efforts = append(e.Efforts, l)
 		}
 		e.AgentsEffort = agentsEffort(own, m)
 		if len(m.Efforts) > 0 {
@@ -584,10 +594,28 @@ func agentsEffort(own map[string]map[string]any, m catalog.Model) string {
 	}
 	slug = datedSuffix.ReplaceAllString(slug, "")
 	ef, _ := own[slug]["multi_agent_reasoning_effort"].(string)
+	if ef == "" && catalog.CodexFamily(slug).UltraXHigh() {
+		ef = "xhigh"
+	}
 	if ef == "" || !slices.Contains(m.Efforts, ef) {
 		return ""
 	}
 	return ef
+}
+
+func persistentMessages(m catalog.Model, messages map[string]any) map[string]any {
+	if !catalog.CodexFamily(m.ID).Persistent() || messages["persistent_turn_budget"] != nil {
+		return messages
+	}
+	if messages = maps.Clone(messages); messages == nil {
+		messages = map[string]any{}
+	}
+	messages["persistent_turn_budget"] = map[string]any{
+		"budget_seconds": 86400, "refresh_interval_seconds": 43200,
+		"deadline_template": "The task deadline is {{ deadline }}.",
+		"instructions":      "Keep working on the user's task until it is complete or the deadline is reached. Verify the result before finishing.",
+	}
+	return messages
 }
 
 // gptModel is an OpenAI model's id, as a relay may serve it: gpt-6-sol, o4.
@@ -1105,8 +1133,28 @@ func listedEntry(m catalog.Model, priority int, work settings.Settings, autoRevi
 			e["auto_compact_token_limit"] = w
 		}
 	}
-	// the levels, where the user's differ from the vendor's: those the
-	// vendor lists kept as it wrote them, with their descriptions
+	entryLevels(e, m, effort)
+	// images, where the user's say (or uni-switch describing them) differs
+	if in, ok := e["input_modalities"].([]any); ok {
+		has := slices.Contains(in, any("image"))
+		if m.Images && !has {
+			e["input_modalities"] = append(slices.Clone(in), "image")
+		} else if !m.Images && has {
+			e["input_modalities"] = slices.DeleteFunc(slices.Clone(in), func(x any) bool { return x == "image" })
+		}
+	}
+	if v1 && m.Fast {
+		Stamp(e)
+	}
+	AutoReview(e, autoReview)
+	if autoReview == settings.CodexAutoReviewSession {
+		e["auto_review_model_override"] = m.ID
+	}
+	return e, true
+}
+
+// Apply current levels without replacing vendor descriptions or turn budgets.
+func entryLevels(e map[string]any, m catalog.Model, effort string) {
 	listed, _ := e["supported_reasoning_levels"].([]any)
 	byEffort := map[string]any{}
 	var had []string
@@ -1151,30 +1199,25 @@ func listedEntry(m catalog.Model, priority int, work settings.Settings, autoRevi
 		ef, _ := o["effort"].(string)
 		o["description"] = effortLabel(ef)
 	}
-	// images, where the user's say (or uni-switch describing them) differs
-	if in, ok := e["input_modalities"].([]any); ok {
-		has := slices.Contains(in, any("image"))
-		if m.Images && !has {
-			e["input_modalities"] = append(slices.Clone(in), "image")
-		} else if !m.Images && has {
-			e["input_modalities"] = slices.DeleteFunc(slices.Clone(in), func(x any) bool { return x == "image" })
+	if m.AgentsV2 || strings.HasPrefix(m.ID, "codex/") && slices.Contains(m.Efforts, "ultra") {
+		if e["multi_agent_version"] == nil {
+			e["multi_agent_version"] = "v2"
+		}
+		if level := agentsEffort(nil, m); level != "" && e["multi_agent_reasoning_effort"] == nil {
+			e["multi_agent_reasoning_effort"] = level
 		}
 	}
-	if v1 && m.Fast {
-		Stamp(e)
-	} else if _, ok := e["multi_agent_version"]; !ok && m.AgentsV2 {
-		e["multi_agent_version"] = "v2"
+	if slices.Contains(m.Efforts, "persistent") {
+		messages, _ := e["model_messages"].(map[string]any)
+		if messages = persistentMessages(m, messages); messages != nil {
+			e["model_messages"] = messages
+		}
 	}
-	AutoReview(e, autoReview)
-	if autoReview == settings.CodexAutoReviewSession {
-		e["auto_review_model_override"] = m.ID
-	}
-	return e, true
 }
 
 // effortLabels are the reasoning efforts' display names, as the pickers say
 // them (T3 Code's labels, internal/agent/t3code.go).
-var effortLabels = map[string]string{"none": "None", "minimal": "Minimal", "low": "Low", "medium": "Medium", "high": "High", "xhigh": "Extra High", "max": "Max", "ultra": "Ultra"}
+var effortLabels = map[string]string{"none": "None", "minimal": "Minimal", "low": "Low", "medium": "Medium", "high": "High", "xhigh": "Extra High", "max": "Max", "ultra": "Ultra", "persistent": "Persistent"}
 
 // effortLabel is the display name of an effort, the effort itself when it
 // has none.

@@ -27,7 +27,7 @@ import (
 // codexClientVersion is the Codex CLI version the models list is asked for
 // when Codex CLI has not asked itself yet: the list leaves out models newer
 // than the client asking.
-const codexClientVersion = "0.159.0"
+const codexClientVersion = "0.177.4"
 
 // codexModels asks the ChatGPT backend which Codex models the account's own
 // plan has — a Free account lists fewer than a Plus or Pro one, and one it

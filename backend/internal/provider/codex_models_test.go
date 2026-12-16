@@ -56,13 +56,13 @@ func TestCodexVersion(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	writeFile(t, filepath.Join(home, ".codex", "models_cache.json"), map[string]any{"client_version": "0.160.0"})
+	writeFile(t, filepath.Join(home, ".codex", "models_cache.json"), map[string]any{"client_version": "0.178.0"})
 	exe := filepath.Join(t.TempDir(), "codex")
-	testenv.Program(t, exe, "#!/bin/sh\necho codex-cli 0.161.1\n")
+	testenv.Program(t, exe, "#!/bin/sh\necho codex-cli 0.179.1\n")
 	old := codexExecutable
 	t.Cleanup(func() { codexExecutable = old; codexVersionCache.at = time.Time{}; codexSeen = seenVersion{} })
 	codexSeen = seenVersion{}
-	for _, c := range []struct{ exe, want string }{{exe, "0.161.1"}, {"", "0.160.0"}} {
+	for _, c := range []struct{ exe, want string }{{exe, "0.179.1"}, {"", "0.178.0"}} {
 		codexExecutable = func() string { return c.exe }
 		codexVersionCache.at = time.Time{}
 		if got := codexVersion(); got != c.want {
@@ -75,9 +75,9 @@ func TestCodexVersion(t *testing.T) {
 	if got := codexVersion(); got != codexClientVersion {
 		t.Errorf("CODEX_HOME with no cache: %s", got)
 	}
-	writeFile(t, filepath.Join(os.Getenv("CODEX_HOME"), "models_cache.json"), map[string]any{"client_version": "0.160.2"})
+	writeFile(t, filepath.Join(os.Getenv("CODEX_HOME"), "models_cache.json"), map[string]any{"client_version": "0.178.2"})
 	codexVersionCache.at = time.Time{}
-	if got := codexVersion(); got != "0.160.2" {
+	if got := codexVersion(); got != "0.178.2" {
 		t.Errorf("CODEX_HOME's cache: %s", got)
 	}
 }
@@ -111,9 +111,9 @@ func TestCodexVersionSeen(t *testing.T) {
 	}{
 		{h("User-Agent", "claude-cli/2.1.300 (external, cli)"), codexClientVersion},
 		{h("User-Agent", "Mozilla/5.0", "version", "9.9.9"), codexClientVersion},
-		{h("User-Agent", "codex_cli_rs/0.160.0 (Mac OS 26.6.0; arm64) ghostty/1.2.0"), "0.160.0"},
-		{h("User-Agent", "Codex Desktop/0.162.3 (Windows 10.0.26100; x86_64) unknown", "originator", "Codex Desktop"), "0.162.3"},
-		{h("User-Agent", "codex_cli_rs/0.150.0", "version", "0.150.0"), "0.162.3"},
+		{h("User-Agent", "codex_cli_rs/0.178.0 (Mac OS 26.6.0; arm64) ghostty/1.2.0"), "0.178.0"},
+		{h("User-Agent", "Codex Desktop/0.179.3 (Windows 10.0.26100; x86_64) unknown", "originator", "Codex Desktop"), "0.179.3"},
+		{h("User-Agent", "codex_cli_rs/0.150.0", "version", "0.150.0"), "0.179.3"},
 	} {
 		SawCodexClient(c.h)
 		if got := codexVersion(); got != c.want {
@@ -134,7 +134,7 @@ func TestCodexVersionSeen(t *testing.T) {
 	if _, err := codexModels(context.Background(), sign); err != nil {
 		t.Fatal(err)
 	}
-	if asked != "0.162.3" || !strings.HasPrefix(ua, "codex_cli_rs/0.162.3 (") || ver != "0.162.3" {
+	if asked != "0.179.3" || !strings.HasPrefix(ua, "codex_cli_rs/0.179.3 (") || ver != "0.179.3" {
 		t.Fatalf("models asked as client_version %q, User-Agent %q, version %q", asked, ua, ver)
 	}
 }

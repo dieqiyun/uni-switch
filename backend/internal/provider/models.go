@@ -2028,7 +2028,7 @@ func zeroPrice(pr catalog.Price) bool {
 func (p Provider) Known(model string) []string {
 	for _, m := range p.Available() {
 		if m.ID == model {
-			return effortsOf(m)
+			return p.ListedEfforts(m)
 		}
 	}
 	// one of Devin's variants an agent was set to, which the list offers as
@@ -2038,7 +2038,7 @@ func (p Provider) Known(model string) []string {
 			return []string{l}
 		}
 	}
-	return p.knownElsewhere(model)
+	return p.codexModes(model, p.knownElsewhere(model), true)
 }
 
 // knownElsewhere are the reasoning levels of a model the provider's list
@@ -3082,15 +3082,10 @@ func entryFor(p Provider, m catalog.Model, s settings.Settings) Entry {
 	// a model its vendor lists with no name is called by its id: unnamed,
 	// an agent's list showed the whole uni-switch/<provider>/<model> (#955)
 	name := cmp.Or(m.Name, m.ID)
-	e := Entry{ID: p.ID + "/" + m.ID, Model: m.ID, Family: p.Family, Name: name, Efforts: effortsOf(m), Provider: p,
+	e := Entry{ID: p.ID + "/" + m.ID, Model: m.ID, Family: p.Family, Name: name, Efforts: p.ListedEfforts(m), Provider: p,
 		Images: images, ImageInput: imageInput, Context: ctx, WindowSet: p.ContextOf(m.ID) > 0, MaxContext: m.MaxContext, Output: output, OutputSet: outputOf(s, p.ID, m.ID) > 0, Free: m.Free, Rate: m.Rate, RateWas: m.RateWas, Tiers: m.Tiers, Released: m.Released,
 		Inputs: m.InputModalities, Outputs: m.OutputModalities, Codex: m.Codex,
 		AlwaysThinks: m.AlwaysThinks, DynamicTools: m.DynamicTools, DefaultEffort: m.DefaultEffort}
-	if lv, ok := catalog.CodexLevels(m.Codex); ok {
-		// the levels the vendor lists the model at in Codex's shape are
-		// its word, over models.dev's for the same id (Decorate)
-		e.Efforts = lv
-	}
 	if n, ok := modelNameIn(s.ModelNames, p.ID, m.ID); ok {
 		e.Name, e.Default = n, name
 	} else {
@@ -3109,7 +3104,7 @@ func entryFor(p Provider, m catalog.Model, s settings.Settings) Entry {
 	// already. Its subagents take their tasks as text from a uni-switch-served
 	// lead, so Codex is told V2 for it, where Ultra hands work to them
 	// (codexcat.Entries).
-	if (p.Account == nil || p.Account.Agent != "codex") && len(m.Codex) == 0 {
+	if p.Account == nil || p.Account.Agent != "codex" {
 		e.Efforts = withUltra(m.ID, e.Efforts)
 		e.AgentsV2 = slices.Contains(e.Efforts, "ultra")
 	}

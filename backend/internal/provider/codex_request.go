@@ -341,11 +341,16 @@ func codexBody(body []byte) []byte {
 	}
 
 	// reasoning, and its encrypted content to carry across turns, unless
-	// it is turned off; "ultra" is Codex CLI's name for sending "max"
+	// it is turned off. Codex modes have their own Responses spelling.
 	reasoning, _ := m["reasoning"].(map[string]any)
 	effort, _ := reasoning["effort"].(string)
 	if effort == "ultra" {
 		reasoning["effort"] = "max"
+		if catalog.CodexFamily(model).UltraXHigh() {
+			reasoning["effort"] = "xhigh"
+		}
+	} else if effort == "persistent" {
+		reasoning["effort"] = "disabled"
 	}
 	if effort == "none" {
 		delete(m, "include")
