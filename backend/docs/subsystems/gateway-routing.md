@@ -13,6 +13,13 @@ See [named key groups](providers-accounts.md#named-api-key-groups).
 
 ## Invalid request bodies
 
+After bounded decoding, `jsonEnvelope` accepts a UTF-8 BOM and trailing NUL
+padding outside a complete object. A second object, an incomplete upload,
+an embedded control byte or any other trailing data still fails validation.
+The error distinguishes incomplete input from malformed JSON and suggests
+direct loopback routing. It includes no request content. `TestLoopbackJSONTransport`
+exercises plain, gzip and zstd input, including an escaped NUL in user text.
+
 Chat Completions, Responses, Anthropic Messages/count_tokens and Gemini
 generate/stream/count endpoints require one complete JSON object. Shared
 `decodeRequestWith` validation gives an explicit empty-body message and safe
@@ -21,6 +28,25 @@ request values or Go decoding details. The four protocol parsers use the same
 validator, including their view-based readers. Gemini's snake-case conversion
 and Chat's tool-shape conversion do not rewrite invalid JSON and therefore
 cannot hide trailing data.
+
+## Codex mode translation
+
+`sentEffort` uses `persistent` for account selection. On GPT-6.3 Astra,
+`disabled` in Responses identifies this mode. `protocolEffort` writes
+`disabled` on supported Responses routes and fits the strongest regular
+effort on Chat. `fitFor` resolves Ultra at the destination model, including
+when switching between Chat and Responses. Codex normally sends the chosen
+multi-agent effort itself. Service tiers are independent of reasoning.
+`TestAstraEffortOnWire` checks both direct and translated requests.
+
+`ChatGPTDefaultTier` applies per candidate only when the client and its
+per-model fast pick left speed unset. The usual ChatGPT account preference
+and downgrade rules apply. A single native Codex sign-in keeps its identity
+and original request path. `codexSignedInTier` checks the local account ID
+before applying a default. See `TestChatGPTProviderSpeedAccounts` and
+`TestChatGPTProviderSpeedNative`.
+
+## Request error responses
 
 Validation errors return HTTP 400 and JSON before a stream starts. OpenAI and
 Anthropic error objects carry `code: "invalid_request"`,

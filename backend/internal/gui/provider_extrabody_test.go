@@ -11,6 +11,36 @@ import (
 	"github.com/dieqiyun/uni-switch/backend/internal/provider"
 )
 
+func TestChatGPTProviderSpeedEditor(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	mux := http.NewServeMux()
+	providerRoutes(mux, nil)
+	for _, tc := range []struct {
+		fields, want string
+		refused      bool
+	}{
+		{`,"new":true,"key":"qa-only","chatgptTier":"priority"`, "priority", false},
+		{``, "priority", false},
+		{`,"chatgptTier":"ultrafast"`, "ultrafast", false},
+		{`,"chatgptTier":"ultra"`, "ultrafast", true},
+		{`,"chatgptTier":""`, "", false},
+	} {
+		body := `{"id":"relay","name":"Relay","responses":"http://127.0.0.1:1/v1","icon":"generic"` + tc.fields + `}`
+		reply := httptest.NewRecorder()
+		mux.ServeHTTP(reply, httptest.NewRequest("POST", "/api/provider/save", strings.NewReader(body)))
+		if (reply.Code != 200) != tc.refused {
+			t.Fatalf("%s: %d %s", tc.fields, reply.Code, reply.Body)
+		}
+		p, err := provider.Find("relay")
+		if err != nil || p.ChatGPTTier != tc.want {
+			t.Fatalf("%s: expected %q after save, error %v", tc.fields, tc.want, err)
+		}
+	}
+}
+
 // A provider's extra body fields (#1604) are saved from the editor, shown
 // back to it, kept by a save that doesn't send them, cleared by {}, and a
 // save naming a field uni-switch sets itself is refused with why.

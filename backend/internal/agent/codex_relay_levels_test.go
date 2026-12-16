@@ -5,12 +5,59 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/dieqiyun/uni-switch/backend/internal/catalog"
 	"github.com/dieqiyun/uni-switch/backend/internal/provider"
 	"github.com/dieqiyun/uni-switch/backend/internal/settings"
 )
+
+func TestCodexAstraCatalog(t *testing.T) {
+	home, config := codexHome(t, "", "[desktop]\nenabled-reasoning-efforts = [\"high\"] # mine\n")
+	const id = "gpt-6.3-astra"
+	if err := provider.Save(provider.Provider{ID: "relay", Name: "Relay", Key: "test", Responses: "http://127.0.0.1:1/v1", Models: []string{id}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := codex(home).Fields[0].Set("relay/" + id); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(config(), `"ultra", "persistent"] # mine`) {
+		t.Fatalf("desktop efforts: %s", config())
+	}
+	var list struct {
+		Models []struct {
+			Slug        string
+			Version     string                    `json:"multi_agent_version"`
+			AgentEffort string                    `json:"multi_agent_reasoning_effort"`
+			Levels      []struct{ Effort string } `json:"supported_reasoning_levels"`
+			Messages    struct {
+				Budget struct {
+					Seconds  int    `json:"budget_seconds"`
+					Deadline string `json:"deadline_template"`
+				} `json:"persistent_turn_budget"`
+			} `json:"model_messages"`
+		} `json:"models"`
+	}
+	raw := readFile(filepath.Join(home, ".codex", "uni-switch-models.json"))
+	if err := json.Unmarshal([]byte(raw), &list); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range list.Models {
+		if m.Slug != "relay/"+id {
+			continue
+		}
+		var efforts []string
+		for _, l := range m.Levels {
+			efforts = append(efforts, l.Effort)
+		}
+		if strings.Join(efforts, ",") != "low,medium,high,xhigh,max,ultra,persistent" || m.Version != "v2" || m.AgentEffort != "xhigh" || m.Messages.Budget.Seconds != 86400 || !strings.Contains(m.Messages.Budget.Deadline, "{{ deadline }}") {
+			t.Errorf("incomplete Astra entry: %+v", m)
+		}
+		return
+	}
+	t.Fatal("Astra missing from the relay catalog")
+}
 
 // maomao_00001 on Discord: in the Codex app, a relay's GPT model offered
 // low, medium and high alone, none of the levels above. A relay names a

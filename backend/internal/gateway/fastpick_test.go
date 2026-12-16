@@ -92,3 +92,36 @@ func TestFastPickOwnProvider(t *testing.T) {
 		}
 	}
 }
+
+func TestChatGPTProviderSpeed(t *testing.T) {
+	server, upstream := fasted(t)
+	relay, err := provider.Find("rl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tier := range []string{"priority", "ultrafast", ""} {
+		relay.ChatGPTTier = tier
+		if err := provider.Save(*relay); err != nil {
+			t.Fatal(err)
+		}
+		for _, tc := range []struct{ path, model, extra, want string }{
+			{"chat/completions", "gpt-6.1-sol", "", tier},
+			{"responses", "gpt-6.1-sol", "", tier},
+			{"messages", "gpt-6.1-sol", "", tier},
+			{"chat/completions", "gpt-6.1-sol", `,"service_tier":"flex"`, "flex"},
+			{"responses", "gpt-6.1-sol", `,"service_tier":"priority"`, "priority"},
+			{"responses", "gpt-6.1-sol", `,"service_tier":"default"`, "default"},
+			{"chat/completions", "glm-5", "", ""},
+		} {
+			content := `"messages":[{"role":"user","content":"hi"}],"max_tokens":64`
+			if tc.path == "responses" {
+				content = `"input":"hi"`
+			}
+			postFrom(t, server, "codex", "/v1/"+tc.path, `{"model":"rl/`+tc.model+`",`+content+tc.extra+`}`)
+			_, _, _, sent := upstream.last(t)
+			if got, _ := sent["service_tier"].(string); got != tc.want || sent["speed"] != nil {
+				t.Errorf("%s %+v: %v", tier, tc, sent)
+			}
+		}
+	}
+}

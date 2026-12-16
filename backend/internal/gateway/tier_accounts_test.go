@@ -156,6 +156,21 @@ func TestUltrafastGoesToAnAccountOfferingIt(t *testing.T) {
 	}
 }
 
+func tierServer(t *testing.T) *Server {
+	t.Helper()
+	to, err := url.Parse(provider.CodexBase)
+	if err != nil || to.Hostname() != "127.0.0.1" {
+		t.Fatalf("expected a local ChatGPT backend, got %q", provider.CodexBase)
+	}
+	provider.CodexBase = "https://chatgpt.com/backend-api/codex"
+	s := New()
+	s.client = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		r.URL.Scheme, r.URL.Host = to.Scheme, to.Host
+		return http.DefaultTransport.RoundTrip(r)
+	})}
+	return s
+}
+
 // #1784, zhenghaowen0967: OMP, with gpt-6.1-sol switched fast in its
 // picker (fastPicks.omp), asked for Ultrafast and went as priority, the
 // fast mode's rewrite writing over the client's own, faster ask. It goes
@@ -169,13 +184,7 @@ func TestFastPickKeepsTheClientsUltrafast(t *testing.T) {
 	}
 	// at chatgpt.com, where Ultrafast is sent (buildResponses), reaching
 	// the fake backend
-	to, _ := url.Parse(provider.CodexBase)
-	provider.CodexBase = "https://chatgpt.com/backend-api/codex"
-	s := New()
-	s.client = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
-		r.URL.Scheme, r.URL.Host = to.Scheme, to.Host
-		return http.DefaultTransport.RoundTrip(r)
-	})}
+	s := tierServer(t)
 	omp := func(tier string) string {
 		t.Helper()
 		r := postFrom(t, s, "omp", "/v1/responses", `{"model":"codex/gpt-6-luna","input":"ping"`+tier+`}`)
@@ -208,13 +217,7 @@ func TestFastPickKeepsTheClientsUltrafast(t *testing.T) {
 // Not switched, and not asked, it goes at the default tier.
 func TestCodexFastForOtherAgents(t *testing.T) {
 	tried := tierAccounts(t, nil, nil)
-	to, _ := url.Parse(provider.CodexBase)
-	provider.CodexBase = "https://chatgpt.com/backend-api/codex"
-	s := New()
-	s.client = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
-		r.URL.Scheme, r.URL.Host = to.Scheme, to.Host
-		return http.DefaultTransport.RoundTrip(r)
-	})}
+	s := tierServer(t)
 	asks := []struct{ agent, path, body string }{
 		{"claude", "/v1/messages", `{"model":"codex/gpt-6-luna","max_tokens":64,"messages":[{"role":"user","content":"ping"}]}`},
 		{"opencode", "/v1/chat/completions", `{"model":"codex/gpt-6-luna","messages":[{"role":"user","content":"ping"}]}`},
@@ -246,6 +249,57 @@ func TestCodexFastForOtherAgents(t *testing.T) {
 	postFrom(t, s, "claude-desktop", "/v1/messages", `{"model":"codex/gpt-6-luna","max_tokens":64,"speed":"fast","messages":[{"role":"user","content":"ping"}]}`)
 	if got := last(); !strings.HasSuffix(got, ":priority") {
 		t.Errorf("speed fast: went at %q, want priority", got)
+	}
+}
+
+func TestChatGPTProviderSpeedAccounts(t *testing.T) {
+	proOut := false
+	tried := tierAccounts(t, &proOut, nil)
+	if err := provider.Save(provider.Provider{ID: "codex", ChatGPTTier: "ultrafast"}); err != nil {
+		t.Fatal(err)
+	}
+	server := tierServer(t)
+	for _, tc := range []struct{ extra, want string }{
+		{"", "acct-pro:ultrafast"},
+		{`,"service_tier":"priority"`, "acct-plus:priority"},
+	} {
+		postFrom(t, server, "codex", "/v1/responses", `{"model":"codex/gpt-6-luna","input":"hi"`+tc.extra+`}`)
+		if got := strings.Join(tried(), ","); got != tc.want {
+			t.Errorf("got %s, want %s", got, tc.want)
+		}
+	}
+	proOut = true
+	postFrom(t, server, "codex", "/v1/responses", `{"model":"codex/gpt-6-luna","input":"hi"}`)
+	if got := strings.Join(tried(), ","); got != "acct-pro:ultrafast,acct-plus:priority" {
+		t.Errorf("Ultrafast unavailable: tried %s", got)
+	}
+}
+
+func TestChatGPTProviderSpeedNative(t *testing.T) {
+	var sent string
+	chatgpt(t, func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		sent = r.Header.Get("Authorization") + ":" + askedTier(b)
+		io.WriteString(w, sse(`data: {"type":"response.completed","response":{"id":"r1"}}`))
+	})
+	codexChatGPTAuth(t, "qa@example.com")
+	if err := provider.Save(provider.Provider{ID: "codex", ChatGPTTier: "priority"}); err != nil {
+		t.Fatal(err)
+	}
+	server := New()
+	for _, tc := range []struct{ account, extra, want string }{
+		{"acct-synthetic", "", "priority"},
+		{"acct-synthetic", `,"service_tier":"default"`, "default"},
+		{"acct-other", "", ""},
+	} {
+		r := httptest.NewRequest("POST", CodexPath+"/responses", strings.NewReader(`{"model":"gpt-6.3-astra","stream":true,"input":"hi"`+tc.extra+`}`))
+		r.Header.Set("Authorization", "Bearer qa-native")
+		r.Header.Set("chatgpt-account-id", tc.account)
+		reply := httptest.NewRecorder()
+		server.Handler().ServeHTTP(reply, r)
+		if reply.Code != 200 || sent != "Bearer qa-native:"+tc.want {
+			t.Errorf("%+v: got %s, status %d", tc, sent, reply.Code)
+		}
 	}
 }
 

@@ -7,6 +7,15 @@ with no binding generator and no bundler. `magpie web` serves the same page
 to a browser for a machine with no desktop. Package `internal/gui` hosts all
 three.
 
+## Provider speed control
+
+`drawEditor` places a three-way ChatGPT speed control in Advanced for
+Codex accounts and providers using Chat or Responses. The control follows
+the selected API, defaults to following the client, and explains possible
+extra charges. Both save paths send `chatgptTier` to `providerRoutes`.
+`scripts/qa-source-provider-limits.mjs` covers selection, copying, hiding
+the control for Anthropic, and clearing the setting on an account.
+
 ## Current request-records presentation
 
 The standalone Routing page and tray tab, animation and replay assets are removed. Settings > Gateway has a Request records section, collapsed on first open, with only provider, model, duration, result and error reason. It reads the local trace only while expanded and visible, stops polling when collapsed or left, and preserves existing rows with an inline retry on read errors. Pending and canceled requests have explicit states; fallback entries use the last attempted provider and model. Ordinary provider routing, account/key rotation, fallback execution and local diagnostic archives are retained. Legacy Routing and Gateway bookmarks open Settings > Gateway. The independent Gateway navigation/page and model list are removed. The default view contains running state, a copyable local address and restart/start action. Gateway keys, manual protocol examples, port and bare-model-ID controls live in Advanced configuration, collapsed on first open. Key polling runs only while that section is visible.

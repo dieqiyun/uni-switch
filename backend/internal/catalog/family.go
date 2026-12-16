@@ -37,6 +37,30 @@ type Family struct {
 	Preview  bool
 }
 
+// CodexFamily matches the families with multi-agent reasoning in Codex's
+// catalog, using the same aliases and snapshots as the model's other data.
+func CodexFamily(id string) Family {
+	load()
+	family, _ := lookupBy(bareID(strings.TrimSpace(id)), func(slug string) (Family, bool) {
+		slug, _, _ = strings.Cut(slug, ":")
+		slug = strings.TrimPrefix(slug, "codex-")
+		if !strings.HasPrefix(slug, "gpt-") {
+			return Family{}, false
+		}
+		f := FamilyOf(slug)
+		return f, len(f.Version) > 0 && (f.Name == "gpt-sol" || f.Name == "gpt-astra" || f.Name == "gpt-terra")
+	}, true, true)
+	return family
+}
+
+func (f Family) Persistent() bool {
+	return f.Name == "gpt-astra" && slices.Compare(f.Version, []int{6, 3}) >= 0
+}
+
+func (f Family) UltraXHigh() bool {
+	return f.Name == "gpt-astra" || (f.Name == "gpt-sol" || f.Name == "gpt-terra") && slices.Compare(f.Version, []int{6, 1}) >= 0
+}
+
 var (
 	familySep = regexp.MustCompile(`[-_/:@\[\]\s]+`)
 	// a number: 4, 4.5, 2.0

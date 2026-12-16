@@ -172,9 +172,7 @@ func TestCodexEnvTakesLoginShell(t *testing.T) {
 
 // A proxy's own 502 isn't uni-switch; a proxy that passes the request on is.
 func TestRealProxyProbe(t *testing.T) {
-	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, `{"name":"uni-switch"}`)
-	}))
+	gw := httptest.NewServer(gateway.New().Handler())
 	defer gw.Close()
 	dead := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "upstream", http.StatusBadGateway)
@@ -182,7 +180,9 @@ func TestRealProxyProbe(t *testing.T) {
 	defer dead.Close()
 	pass := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u, _ := url.Parse(r.RequestURI)
-		res, err := http.Get(u.String())
+		req, _ := http.NewRequest(r.Method, u.String(), r.Body)
+		req.Header = r.Header.Clone()
+		res, err := http.DefaultClient.Do(req)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
@@ -192,10 +192,20 @@ func TestRealProxyProbe(t *testing.T) {
 		io.Copy(w, res.Body)
 	}))
 	defer pass.Close()
+	broken := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			r.Body = io.NopCloser(strings.NewReader(`{"input":"cut`))
+		}
+		pass.Config.Handler.ServeHTTP(w, r)
+	}))
+	defer broken.Close()
+	if realProxyProbe(gw.URL+"/v1", broken.URL) {
+		t.Fatal("proxy corrupted JSON but passed the check")
+	}
 	if realProxyProbe(gw.URL+"/v1", dead.URL) {
 		t.Fatal("a proxy answering 502 counted as reaching uni-switch")
 	}
-	if !realProxyProbe(gw.URL+"/v1", pass.URL) {
+	if !realProxyProbe(gw.URL, pass.URL) || !realProxyProbe(gw.URL+"/v1", pass.URL) {
 		t.Fatal("a proxy passing the request on didn't count")
 	}
 	// Codex's reqwest has no SOCKS: a socks5:// proxy is asked as an HTTP

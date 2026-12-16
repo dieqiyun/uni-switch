@@ -9,7 +9,7 @@
   },
   {
     "file": "backend/internal/agent/codex_proxy_test.go",
-    "sha256": "5a4f60803792dd338ce20462eec0d1d9911c5e6513fe6efab38a53229618c75a",
+    "sha256": "8c79a6e16ba079f83e769fe6fcccb365da87c78881e4745966a4c5e3172522a9",
     "types": [
       "credential_url"
     ],

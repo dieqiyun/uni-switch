@@ -241,6 +241,9 @@ func readBoundedRequestBody(w http.ResponseWriter, r *http.Request, limits reque
 		if errors.As(err, &timeout) && timeout.Timeout() {
 			return reject(http.StatusRequestTimeout, errors.New("request body read timed out"))
 		}
+		if errors.Is(err, io.ErrUnexpectedEOF) {
+			return reject(http.StatusBadRequest, errors.New("invalid request: incomplete request body"+loopbackAdvice))
+		}
 		return reject(http.StatusBadRequest, err)
 	}
 	// the wire length is the body's length only when it is sent as it is

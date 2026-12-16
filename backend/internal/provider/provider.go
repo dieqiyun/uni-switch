@@ -254,7 +254,8 @@ type Provider struct {
 	// aggregator says "quota exhausted" for a moment while it switches
 	// upstreams, and a rest of half an hour held every request back until
 	// uni-switch restarted). Off by default: such a refusal rests it as ever.
-	LimitRestOff bool `json:"limitRestOff,omitempty"`
+	LimitRestOff bool   `json:"limitRestOff,omitempty"`
+	ChatGPTTier  string `json:"chatgptTier,omitempty"`
 
 	// PriceRate is what the provider charges against the official price
 	// (ITea312, #819): a relay that bills 0.8× or 1.5× of it. It scales the
@@ -1003,6 +1004,7 @@ func accountSettings(a, pk Provider) Provider {
 	// the extra body fields written for it, which a ChatGPT account's
 	// requests take (WithExtraBody, uni-switch-releases#18)
 	a.ExtraBody = pk.ExtraBody
+	a.ChatGPTTier = pk.ChatGPTTier
 	// the image models unticked in its editor (HiddenDrawers)
 	a.HiddenDrawers = pk.HiddenDrawers
 	a.HiddenVideomakers = pk.HiddenVideomakers
@@ -1100,6 +1102,9 @@ func Slug(name string) string {
 
 // Save adds or replaces a provider.
 func Save(p Provider) error {
+	if p.ChatGPTTier != "" && p.ChatGPTTier != "priority" && p.ChatGPTTier != "ultrafast" {
+		return errors.New("invalid ChatGPT speed")
+	}
 	if retiredRemotePreset(p.Preset) {
 		return errors.New("remote gateway connections have been removed")
 	}

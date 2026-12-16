@@ -18,6 +18,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,6 +29,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/dieqiyun/uni-switch/backend/internal/edit"
+	"github.com/dieqiyun/uni-switch/backend/internal/netproxy"
 	"github.com/dieqiyun/uni-switch/backend/internal/proc"
 )
 
@@ -393,9 +396,59 @@ func codexDaemonCommand(ctx context.Context, home, verb string) (*exec.Cmd, erro
 	}
 	cmd := proc.CommandContext(ctx, exe, "app-server", "daemon", verb)
 	env := slices.DeleteFunc(codexDaemonEnv(os.Environ()), func(kv string) bool { return strings.HasPrefix(kv, "CODEX_HOME=") })
+	if verb == "restart" {
+		env = codexGatewayEnv(home, env)
+	}
 	cmd.Env = append(env, "CODEX_HOME="+home)
 	cmd.Stdin = nil // os/exec reads it from the null device
 	return cmd, nil
+}
+
+// Only the managed daemon talking to the local gateway needs this bypass.
+// reqwest ignores the Windows exception list once NO_PROXY is set.
+func codexGatewayEnv(home string, env []string) []string {
+	path := filepath.Join(home, "config.toml")
+	base, _ := edit.GetTOMLTop(path, "openai_base_url")
+	local := func(raw, suffix string) bool {
+		u, err := url.Parse(raw)
+		return err == nil && u.Scheme == "http" && isLoopback(u.Hostname()) && strings.TrimSuffix(u.Path, "/") == suffix
+	}
+	if !local(base, "/backend-api/codex") {
+		id, _ := edit.GetTOMLTop(path, "model_provider")
+		if id != "uni-switch" {
+			return env
+		}
+		table, _ := edit.GetTOMLTable(path, "model_providers.uni-switch")
+		if !local(table["base_url"], "/v1") {
+			return env
+		}
+	}
+	var bypass []string
+	out := make([]string, 0, len(env)+2)
+	for _, kv := range env {
+		key, value, _ := strings.Cut(kv, "=")
+		if !strings.EqualFold(key, "NO_PROXY") {
+			out = append(out, kv)
+		} else if strings.TrimSpace(value) != "" {
+			for _, item := range strings.Split(value, ",") {
+				if item = strings.TrimSpace(item); item != "" && !slices.Contains(bypass, item) {
+					bypass = append(bypass, item)
+				}
+			}
+		}
+	}
+	if len(bypass) == 0 && runtime.GOOS == "windows" {
+		for _, item := range netproxy.System().Bypass {
+			bypass = append(bypass, strings.TrimPrefix(item, "*."))
+		}
+	}
+	for _, host := range []string{"127.0.0.1", "localhost", "::1"} {
+		if !slices.Contains(bypass, host) {
+			bypass = append(bypass, host)
+		}
+	}
+	value := strings.Join(bypass, ",")
+	return append(out, "NO_PROXY="+value, "no_proxy="+value)
 }
 
 // daemonProxyVars are the proxy variables Codex reads, as proc.ProxyVars

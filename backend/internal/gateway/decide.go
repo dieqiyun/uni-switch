@@ -25,6 +25,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/dieqiyun/uni-switch/backend/internal/catalog"
 	"github.com/dieqiyun/uni-switch/backend/internal/provider"
 	"github.com/dieqiyun/uni-switch/backend/internal/usage"
 )
@@ -708,7 +709,23 @@ func sentEffort(proto provider.Protocol, body []byte, p provider.Provider, model
 	if e == "" {
 		return ""
 	}
-	return fitFor(p, model, e)
+	return fitFor(p, model, codexEffort(proto, e, model))
+}
+
+func codexEffort(proto provider.Protocol, level, model string) string {
+	if proto == provider.Responses && level == "disabled" && catalog.CodexFamily(model).Persistent() {
+		return "persistent"
+	}
+	return level
+}
+
+// Keep Ultra until the route is known. Its wire effort depends on the model.
+func openAIEffort(proto provider.Protocol, effort, model string) string {
+	effort = strings.ToLower(strings.TrimSpace(effort))
+	if effort == "ultra" {
+		return effort
+	}
+	return effortOf(codexEffort(proto, effort, model))
 }
 
 // fitFor is the effort a request asking for want goes to model at, at p:
@@ -718,11 +735,24 @@ func sentEffort(proto provider.Protocol, body []byte, p provider.Provider, model
 // A model whose levels just aren't known is asked as the agent asked.
 func fitFor(p provider.Provider, model, want string) string {
 	levels := p.Efforts(model)
+	if want == "ultra" && (p.Account == nil || p.Account.Agent == "codex") && catalog.CodexFamily(model).UltraXHigh() && (len(levels) == 0 || slices.Contains(levels, "xhigh")) {
+		return "xhigh"
+	}
 	e := fitEffort(want, levels)
 	if len(levels) == 0 && slices.Index(effortRank, e) > slices.Index(effortRank, "high") && p.Levelless(model) {
 		return "high"
 	}
 	return e
+}
+
+func protocolEffort(proto provider.Protocol, p provider.Provider, model, level string) string {
+	if level != "persistent" {
+		return level
+	}
+	if proto == provider.Responses {
+		return "disabled"
+	}
+	return fitFor(p, model, "max")
 }
 
 // fitLevel is the level of the model's own nearest the one picked for it

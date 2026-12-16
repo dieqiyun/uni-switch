@@ -21,6 +21,24 @@ import (
 // FastWord is the last part of a member typed to be sent fast.
 const FastWord = "fast"
 
+// ChatGPTDefaultTier applies only to GPT inference on a Codex subscription
+// or an OpenAI-compatible API. A mixed provider can serve other models too.
+func (p Provider) ChatGPTDefaultTier(model string) string {
+	if p.ChatGPTTier != "priority" && p.ChatGPTTier != "ultrafast" {
+		return ""
+	}
+	if p.Account != nil && p.Account.Agent != "codex" || p.IsVertex() || p.IsBedrock() {
+		return ""
+	}
+	if p.Account == nil && p.Chat == "" && p.Responses == "" {
+		return ""
+	}
+	if !strings.HasPrefix(modelSlug(p.OwnModelID(model)), "gpt-") {
+		return ""
+	}
+	return p.ChatGPTTier
+}
+
 // CanFast reports whether model, as p serves it, has a fast mode uni-switch
 // can ask for: a ChatGPT account's GPT models (Codex's Fast), Cursor's
 // models with a -fast one, an OpenAI key's GPT and o-series models on its

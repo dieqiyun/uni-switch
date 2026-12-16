@@ -29,6 +29,26 @@ func TestUltraEntriesSayV2(t *testing.T) {
 	}
 }
 
+func TestAstraCacheAndRelay(t *testing.T) {
+	const old = `{"slug":"gpt-6.3-astra","shell_type":"unified_exec","base_instructions":"keep","multi_agent_version":null,"supported_reasoning_levels":[{"effort":"high","description":"From vendor"},{"effort":"max"}]}`
+	v1Home(t, `{"models":[`+old+`]}`)
+	levels := []string{"high", "xhigh", "max", "ultra", "persistent"}
+	ms := []catalog.Model{
+		{ID: "codex/gpt-6.3-astra", Efforts: levels},
+		{ID: "relay/gpt-6.3-astra", Efforts: levels, Codex: json.RawMessage(old), AgentsV2: true},
+	}
+	for _, entry := range Entries(ms, 0) {
+		e := entry.(map[string]any)
+		listed := e["supported_reasoning_levels"].([]any)
+		if len(listed) != len(levels) || listed[0].(map[string]any)["description"] != "From vendor" || e["multi_agent_version"] != "v2" || e["multi_agent_reasoning_effort"] != "xhigh" || e["base_instructions"] != "keep" {
+			t.Errorf("updated entry: %v", e)
+		}
+		if e["model_messages"].(map[string]any)["persistent_turn_budget"] == nil {
+			t.Errorf("missing budget for %v", e["slug"])
+		}
+	}
+}
+
 // #1108: Codex's own entry for gpt-6-astra says multi_agent_reasoning_effort
 // xhigh, and its Ultra sends that; s2a/gpt-6-astra's entry had none, so
 // Codex sent max for the same model. A third-party entry for a model Codex
