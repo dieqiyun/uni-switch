@@ -228,6 +228,7 @@ func TestBillingLineAtCustomMessagesEndpoint(t *testing.T) {
 	}{
 		{"https://cfapi.dieqiyun.top", true},
 		{"https://hgapi.dieqiyun.top", true},
+		{"https://hkapi.dieqiyun.top", true},
 		{"https://hw.dieqiyun.top/anthropic", true},
 		{"https://api.anthropic.com", false},
 		{"https://hw.dieqiyun.top.example.org", false},

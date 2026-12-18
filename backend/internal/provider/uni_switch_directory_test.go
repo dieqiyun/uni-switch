@@ -48,14 +48,16 @@ func TestUniSwitchProviderDirectory(t *testing.T) {
 func TestUniSwitchDieqiyunEndpoints(t *testing.T) {
 	detectHome(t)
 	pr := Preset("dieqiyun")
-	if len(pr.Regions) != 3 {
-		t.Fatalf("endpoint choices = %d; want 3 dialogue endpoints", len(pr.Regions))
-	}
-	for i, endpoint := range []struct{ id, host string }{
+	endpoints := []struct{ id, host string }{
 		{"cfapi", "cfapi"},
 		{"haapi", "hgapi"},
 		{"hw", "hw"},
-	} {
+		{"hkapi", "hkapi"},
+	}
+	if len(pr.Regions) != len(endpoints) {
+		t.Fatalf("endpoint choices = %d; want %d dialogue endpoints", len(pr.Regions), len(endpoints))
+	}
+	for i, endpoint := range endpoints {
 		t.Run(endpoint.id, func(t *testing.T) {
 			r := pr.Regions[i]
 			root := "https://" + endpoint.host + ".dieqiyun.top"

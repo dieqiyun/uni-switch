@@ -124,6 +124,7 @@ var noProbeHosts = []string{
 	"inference-api.nousresearch.com",
 	"cfapi.dieqiyun.top",
 	"hgapi.dieqiyun.top",
+	"hkapi.dieqiyun.top",
 	"cfimg.dieqiyun.top",
 	"hw.dieqiyun.top",
 }

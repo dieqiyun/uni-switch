@@ -136,6 +136,8 @@ var presets = []PresetDef{
 				Chat: "https://hgapi.dieqiyun.top/v1", Responses: "https://hgapi.dieqiyun.top/v1", Anthropic: "https://hgapi.dieqiyun.top"},
 			{ID: "hw", Name: "CF CDN backup", Note: "Backup endpoint behind Cloudflare CDN.",
 				Chat: "https://hw.dieqiyun.top/v1", Responses: "https://hw.dieqiyun.top/v1", Anthropic: "https://hw.dieqiyun.top"},
+			{ID: "hkapi", Name: "Hong Kong endpoint", Note: "Use this endpoint for OpenAI or Anthropic requests.",
+				Chat: "https://hkapi.dieqiyun.top/v1", Responses: "https://hkapi.dieqiyun.top/v1", Anthropic: "https://hkapi.dieqiyun.top"},
 		}},
 
 	// its decision models (Nimble, Clef, Tev …), served at /v1/systemone

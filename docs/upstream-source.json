@@ -34306,8 +34306,8 @@
     },
     {
       "path": "internal/gateway/billing_line_test.go",
-      "sha256": "71e6da845d45f21db2b8d4cc82a4cef03d7c1e081f4e5992d0c93b5067c549d6",
-      "reason": "Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Verify cacheable system blocks and client identity across turns on Messages and token counting, including custom endpoint selection."
+      "sha256": "7fbf5119f01f970977ae1ea8234764e760ef49091e7ad3b62898e0e85c048059",
+      "reason": "Use uni-switch namespaces and the reduced provider directory. Verify cacheable system blocks and client identity across turns on Messages and token counting, including the Dieqiyun Hong Kong node entered as a custom endpoint."
     },
     {
       "path": "internal/gateway/billing_line.go",
@@ -49204,8 +49204,8 @@
     },
     {
       "path": "internal/provider/balance_probe.go",
-      "sha256": "87eb45d571c6417d6fcaf3590d35074f9a10d21bbc1b69e7679dc371677b81a0",
-      "reason": "Remove the retired commercial partner kind from balance probing. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Add the four documented Dieqiyun endpoint choices with a compact accessible menu, purpose hints, saved URL preservation and an image-only endpoint display; retain automatic balance-probe exclusions across these hosts. Correct the downstream endpoint hostname to hgapi.dieqiyun.top."
+      "sha256": "210c23cb68fffd934a1512d1131a8723f45d4485ed5a12bc770cfbbce183ed7d",
+      "reason": "Use uni-switch namespaces and remove the retired commercial partner kind from balance probing. Exclude Dieqiyun dialogue and image hosts from automatic balance probes, including the downstream hgapi.dieqiyun.top and Hong Kong hkapi.dieqiyun.top endpoints."
     },
     {
       "path": "internal/provider/balance_shared_test.go",
@@ -51225,8 +51225,8 @@
     },
     {
       "path": "internal/provider/presets.go",
-      "sha256": "ba27cd3bc75a31acc9c1d26d9479172042e3458ed0fd2e4e7afc8d157c97346e",
-      "reason": "Replace all built-in relay recommendations with the single requested Dieqiyun preset; remove remote partner fallback. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Add the four documented Dieqiyun endpoint choices with a compact accessible menu, purpose hints, saved URL preservation and an image-only endpoint display; retain automatic balance-probe exclusions across these hosts. Limit the ordinary Dieqiyun provider preset to its three dialogue nodes; keep image-service configuration independent. Correct the downstream endpoint hostname to hgapi.dieqiyun.top."
+      "sha256": "ee9e67895145a51c629fd57c1b3c35894e55978dd1e743b0aeb29be05c7619c2",
+      "reason": "Use uni-switch namespaces and retain only the Dieqiyun relay and local servers. Remove vendor presets, remote gateway and partner fallback. Offer four dialogue nodes, including downstream hgapi.dieqiyun.top and Hong Kong hkapi.dieqiyun.top. Keep cfapi as the default and configure image generation separately."
     },
     {
       "path": "internal/provider/price_any_test.go",
