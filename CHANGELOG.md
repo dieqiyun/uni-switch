@@ -1,5 +1,9 @@
 # 更新记录
 
+## 0.5.40 — 2026-12-19
+
+- 在蝶祈云 API 的「请求 URL」中新增「香港节点」`https://hkapi.dieqiyun.top`。Chat Completions 和 Responses 自动使用 `/v1`，Anthropic Messages 使用根地址。默认推荐节点和已保存的地址保持不变。
+
 ## 0.5.39 — 2026-12-16
 
 - 修复获取到 GPT-6.3 Astra 等新模型后，「使用」和 Codex 仍只列出旧模型的问题。全选的 API Key 分组供应商会跟随上游新增模型，默认列表不再截到前 24 项。手动筛选和各分组的权限继续生效。

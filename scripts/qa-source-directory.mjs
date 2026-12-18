@@ -55,13 +55,13 @@ try{
      assert.equal(await endpoint.locator('.service-endpoint-url').innerText(),'https://cfapi.dieqiyun.top/v1','the selected URL is visible without opening the menu');
      await endpoint.focus();
      await endpoint.press("Enter");
-     assert.equal(await page.getByRole("menuitemradio").count(),3);
+     assert.equal(await page.getByRole("menuitemradio").count(),4);
      assert.doesNotMatch(await page.getByRole('menuitemradio').allTextContents().then(x=>x.join(' ')),/cfimg\.dieqiyun\.top/,'image generation has a separate setup');
      assert.equal(await page.getByRole("menuitemradio").first().getAttribute("aria-checked"),"true");
      await page.keyboard.press("Escape");
      assert.ok(await endpoint.evaluate(e=>e===document.activeElement),"Escape restores endpoint focus");
      assert.equal(await endpoint.getAttribute("aria-expanded"),"false");
-     for(const [index,host] of [[1,"hgapi"],[2,"hw"],[0,"cfapi"]]){
+     for(const [index,host] of [[1,"hgapi"],[2,"hw"],[0,"cfapi"],[3,"hkapi"]]){
       await endpoint.click();
       const choice=page.getByRole("menuitemradio").nth(index);
       assert.ok((await choice.innerText()).includes(`https://${host}.dieqiyun.top`));
@@ -83,7 +83,7 @@ try{
      for(const api of ['chat','responses','anthropic']){
       if(api==='anthropic') await editor.locator('[data-family="anthropic"]').click();
       else await requestEndpoint.selectOption(api);
-      const selected='https://cfapi.dieqiyun.top'+(api==='anthropic'?'':'/v1');
+      const selected='https://hkapi.dieqiyun.top'+(api==='anthropic'?'':'/v1');
       assert.equal(await endpoint.locator('.service-endpoint-url').innerText(),selected);
       assert.deepEqual(await editor.locator('.eps .ep code').allTextContents(),[selected]);
       const response=page.waitForResponse(r=>r.url().endsWith('/api/provider/save'));
@@ -123,7 +123,7 @@ try{
       await page.screenshot({path:resolve(root,".qa/directory-relay-minimum.png")});
      }
      assert.deepEqual(errors,[],`${engine} ${language}: script errors`);
-     checks.push({engine,language,quickAdd:true,onlyRelay:"dieqiyun",endpointChoices:3,selectedURLVisible:true,submittedURLs:true,imageEndpointAbsent:true,keyboard:true,vendorPresetsRemoved:true,logo:true,website:true,cancelWithoutSave:true,removedRelaySearch:true});
+     checks.push({engine,language,quickAdd:true,onlyRelay:"dieqiyun",endpointChoices:4,selectedURLVisible:true,submittedURLs:true,imageEndpointAbsent:true,keyboard:true,vendorPresetsRemoved:true,logo:true,website:true,cancelWithoutSave:true,removedRelaySearch:true});
     }finally{release();await context.close();}
    }
   }finally{await browser.close();}

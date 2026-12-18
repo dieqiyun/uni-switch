@@ -77,7 +77,10 @@ and save one account; ordinary settings saves preserve these maps.
 Adding a custom provider needs only its address and key; an omitted name comes
 from the address. New custom and Dieqiyun providers start with a logo-labelled
 provider type. OpenAI offers Chat Completions and Responses. Anthropic uses
-Messages. Model listing, tests and saved routing use the selected endpoint.
+Messages. The Dieqiyun Request URL menu lists the dialogue nodes from
+[the preset](../../internal/provider/presets.go), including the optional Hong Kong
+node. The [endpoint list](../../../docs/dieqiyun-brand.md) describes the default
+and the protocol-specific paths. Model listing, tests and saved routing use the selected endpoint.
 Existing mixed configurations retain their addresses until the user selects a
 type. A saved single endpoint reopens on its protocol and server node. The
 form starts with provider protocol type, API key credentials and group,
