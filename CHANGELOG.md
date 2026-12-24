@@ -1,5 +1,10 @@
 # 更新记录
 
+## 0.5.41 — 2026-12-25
+
+- 修复切换供应商后，Codex 等客户端在旧对话里继续发送原供应商的模型 ID，导致本机网关返回 `403 This client uses provider …` 的问题。旧对话会使用在 uni-switch 中为该客户端新选的模型和 API Key 分组，无需新建对话。
+- Codex 搜索和 Claude 令牌计数也遵循当前供应商选择。若无法确认目标模型或分组已失效，网关不会猜测模型或改用其他分组。
+
 ## 0.5.40 — 2026-12-19
 
 - 在蝶祈云 API 的「请求 URL」中新增「香港节点」`https://hkapi.dieqiyun.top`。Chat Completions 和 Responses 自动使用 `/v1`，Anthropic Messages 使用根地址。默认推荐节点和已保存的地址保持不变。

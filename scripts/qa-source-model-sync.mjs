@@ -8,12 +8,31 @@ import {startIsolated} from './qa-source-core.mjs';
 const root = resolve(import.meta.dirname, '..');
 const app = await startIsolated(resolve(root, process.argv[2] || 'src-tauri/binaries/uni-switch-core-x86_64-pc-windows-msvc.exe'));
 let expanded = false;
-const upstream = createServer((request, response) => {
+const turns = [];
+const upstream = createServer(async (request, response) => {
   const premium = request.headers.authorization === 'Bearer qa-premium';
   const large = request.headers.authorization === 'Bearer qa-large';
+  response.setHeader('Content-Type', 'application/json');
+  if (request.url.endsWith('/chat/completions')) {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const {model, stream} = JSON.parse(raw);
+    turns.push({model, premium, large});
+    if (stream) {
+      response.setHeader('Content-Type', 'text/event-stream');
+      const chunk = {id: 'qa-turn', object: 'chat.completion.chunk', model};
+      const send = (delta, finish_reason) => response.write(`data: ${JSON.stringify({...chunk, choices: [{index: 0, delta, finish_reason}]})}\n\n`);
+      send({role: 'assistant', content: 'continued'}, null);
+      send({}, 'stop');
+      response.end('data: [DONE]\n\n');
+      return;
+    }
+    response.end(JSON.stringify({id: 'qa-turn', object: 'chat.completion', model,
+      choices: [{index: 0, message: {role: 'assistant', content: 'continued'}, finish_reason: 'stop'}]}));
+    return;
+  }
   const models = large ? [...original] : ['qa-old', premium ? 'qa-pro' : 'qa-basic'];
   if (expanded) models.push(...(large ? ['gpt-6.3-astra', 'qa-future'] : ['qa-new']));
-  response.setHeader('Content-Type', 'application/json');
   response.end(JSON.stringify({data: models.map(id => ({id}))}));
 });
 const original = Array.from({length: 129}, (_, index) => `qa-model-${index}`);
@@ -128,9 +147,27 @@ try {
   await app.wait(() => codex().includes(prefix + astra) && codex().includes(prefix + 'qa-future'), 10000);
   await choose(large, prefix + astra);
   assert.equal(codex().length, original.length + 2);
-  assert.ok(readFileSync(resolve(app.home, '.codex/config.toml'), 'utf8').includes(`model = "${prefix}${astra}"`));
+  const config = readFileSync(resolve(app.home, '.codex/config.toml'), 'utf8');
+  assert.ok(config.includes(`model = "${prefix}${astra}"`));
+  const gateway = config.match(/^base_url\s*=\s*"(http:\/\/127\.0\.0\.1:\d+\/v1)"/m)?.[1];
+  assert.ok(gateway);
+  const resume = async model => {
+    const reply = await page.request.post(`${gateway}/responses`, {
+      headers: {Authorization: 'Bearer uni-switch', 'User-Agent': 'codex_cli_rs/0.177.0', session_id: 'qa-resumed-session'},
+      data: {model, input: 'continue', stream: false},
+    });
+    assert.equal(reply.status(), 200, await reply.text());
+    assert.match(await reply.text(), /continued/);
+  };
+  await resume(pro);
+  await choose(id, pro);
+  await resume(prefix + astra);
+  assert.deepEqual(turns, [
+    {model: astra, premium: false, large: true},
+    {model: 'qa-pro', premium: true, large: false},
+  ]);
   assert.deepEqual(errors, []);
-  console.log('ZCode and Codex sync, restricted picks and switching within a refreshed 131-model provider passed');
+  console.log('ZCode and Codex sync, restricted picks, 131-model refresh and resumed Codex turns in both switch directions passed');
 } finally {
   await browser?.close();
   upstream.close();

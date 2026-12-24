@@ -50,6 +50,7 @@ func (a *Agent) UseProvider(id, model string) (err error) {
 	type before struct {
 		a        *Agent
 		provider string
+		model    string
 		wired    bool
 		values   map[string]string
 		picks    []string
@@ -73,7 +74,7 @@ func (a *Agent) UseProvider(id, model string) (err error) {
 		}
 		for i := len(saved) - 1; i >= 0; i-- {
 			old := saved[i]
-			err = errors.Join(err, provider.SetAgentProvider(old.a.ListsFor(), old.provider))
+			err = errors.Join(err, provider.SetAgentSelection(old.a.ListsFor(), old.provider, old.model))
 			if !old.wired {
 				err = errors.Join(err, old.a.Disconnect())
 			} else {
@@ -89,15 +90,16 @@ func (a *Agent) UseProvider(id, model string) (err error) {
 		}
 	}()
 	for _, target := range targets {
-		saved = append(saved, before{a: target, provider: provider.AgentProvider(target.ListsFor()), wired: target.Wired(), values: target.Values()})
-		if picked, only := provider.PickedModels(target.ListsFor()); only && !picked[model] {
+		client := target.ListsFor()
+		saved = append(saved, before{a: target, provider: provider.AgentProvider(client), model: provider.AgentProviderModel(client), wired: target.Wired(), values: target.Values()})
+		if picked, only := provider.PickedModels(client); only && !picked[model] {
 			previous := slices.AppendSeq([]string{}, maps.Keys(picked))
-			if err = provider.SetPickedModels(target.ListsFor(), append(previous, model)); err != nil {
+			if err = provider.SetPickedModels(client, append(previous, model)); err != nil {
 				return err
 			}
 			saved[len(saved)-1].picks = previous
 		}
-		if err = provider.SetAgentProvider(target.ListsFor(), id); err != nil {
+		if err = provider.SetAgentSelection(client, id, model); err != nil {
 			return err
 		}
 		apply := func(key, value string) error {

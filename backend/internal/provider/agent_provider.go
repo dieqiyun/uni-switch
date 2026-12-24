@@ -83,13 +83,40 @@ func AgentProvider(agent string) string {
 	return heldSettings().AgentProviders[strings.ToLower(strings.TrimSpace(agent))]
 }
 
+func AgentProviderModel(agent string) string {
+	return heldSettings().AgentProviderModels[strings.ToLower(strings.TrimSpace(agent))]
+}
+
+func AgentShowsModel(agent, selected, model string) bool {
+	if !strings.HasPrefix(model, selected+"/") {
+		return false
+	}
+	shown := catalogKept(agent).shown
+	for index := range shown {
+		if shown[index].ID == model && shown[index].Provider.ID == selected {
+			return true
+		}
+	}
+	return false
+}
+
 func SetAgentProvider(agent, id string) error {
+	return SetAgentSelection(agent, id, "")
+}
+
+func SetAgentSelection(agent, id, model string) error {
 	agent = strings.ToLower(strings.TrimSpace(agent))
 	if agent == "" {
 		return errors.New("no agent")
 	}
-	s := settings.Load()
-	if s.AgentProviders[agent] == id {
+	if model != "" && (id == "" || !strings.HasPrefix(model, id+"/")) {
+		return errors.New("model does not belong to the selected provider")
+	}
+	s, err := settings.LoadChecked()
+	if err != nil {
+		return err
+	}
+	if s.AgentProviders[agent] == id && s.AgentProviderModels[agent] == model {
 		return nil
 	}
 	if id == "" {
@@ -99,6 +126,14 @@ func SetAgentProvider(agent, id string) error {
 			s.AgentProviders = map[string]string{}
 		}
 		s.AgentProviders[agent] = id
+	}
+	if model == "" {
+		delete(s.AgentProviderModels, agent)
+	} else {
+		if s.AgentProviderModels == nil {
+			s.AgentProviderModels = map[string]string{}
+		}
+		s.AgentProviderModels[agent] = model
 	}
 	if err := settings.Save(s); err != nil {
 		return err

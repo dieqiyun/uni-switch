@@ -1641,6 +1641,11 @@ func (s *Server) countTokens(w http.ResponseWriter, r *http.Request) {
 	if pick.Moved() {
 		id = pick.To
 	}
+	id, _, refusal := clientRoute(r, id)
+	if refusal != "" {
+		writeError(w, provider.Anthropic, http.StatusForbidden, refusal)
+		return
+	}
 	p, model, ok := provider.Resolve(id)
 	// a gateway key held to some models (#882) counts no tokens on one it
 	// may not use, as it would be refused serving it
@@ -2177,22 +2182,17 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 	}
 	// any Claude Code subagent's turn, moved or not, for the Routing page's tag
 	subagentID := subagentTurnOf(r, call.Kind, body, desktopPick != nil || subagentEffort != "")
-	// Explicit client selections also qualify bare model names. A saved
-	// session requesting another provider is refused instead of spending it.
-	selectedProvider := clientProvider(r)
-	if selectedProvider != "" {
-		if q, bare, found := provider.Resolve(asked); found && q.ID != selectedProvider {
-			if asked != bare {
-				call.Status, call.Error = 403, "client is pinned to another provider"
-				writeError(w, from, 403, "This client uses provider "+selectedProvider+"; choose a model from that provider or change the selection in uni-switch.")
-				turnedAway()
-				return
-			}
-		}
-		if !strings.HasPrefix(asked, selectedProvider+"/") {
-			asked = selectedProvider + "/" + asked
-		}
+	route, selectedProvider, refusal := clientRoute(r, asked)
+	if refusal != "" {
+		call.Status, call.Error = http.StatusForbidden, refusal
+		writeError(w, from, call.Status, refusal)
+		turnedAway()
+		return
 	}
+	if route != asked && route != selectedProvider+"/"+asked {
+		move(route, movedStandIn)
+	}
+	asked = route
 	p, model, ok := provider.Resolve(asked)
 	// a model the user disabled (#1867) — asked by its id, the model a
 	// sub-agent was put on, a group with every model in it disabled — is

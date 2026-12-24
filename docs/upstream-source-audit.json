@@ -113,7 +113,7 @@
   },
   {
     "file": "backend/internal/gui/settings_keep_test.go",
-    "sha256": "9d1cd4c26125d3a4b228b1f2269c319312ada2b8560487c0f81baa452edb52de",
+    "sha256": "8ccb5d5f58999be14e060213971ca5461f774376eec2220d3953d0d10c7f038d",
     "types": [
       "credential_url"
     ],

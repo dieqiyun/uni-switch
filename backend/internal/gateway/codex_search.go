@@ -74,6 +74,12 @@ func (s *Server) alphaSearchBody(w http.ResponseWriter, r *http.Request, body []
 		writeError(w, provider.Responses, http.StatusBadRequest, "the web search request names no model")
 		return
 	}
+	route, _, refusal := clientRoute(r, q.Model)
+	if refusal != "" {
+		writeError(w, provider.Responses, http.StatusForbidden, refusal)
+		return
+	}
+	q.Model = route
 	note := ""
 	if ons, model := chatGPTSearchers(r, q.Model); len(ons) > 0 {
 		answered, why := s.alphaSearchOn(w, r, withModel(body, model), model, ons)

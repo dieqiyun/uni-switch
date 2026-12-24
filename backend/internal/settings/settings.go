@@ -776,7 +776,8 @@ type Settings struct {
 	Visible map[string][]string `json:"visible,omitempty"`
 	// AgentProviders pins a client's model catalog and request routing to the
 	// provider explicitly selected with Use on the Providers page.
-	AgentProviders map[string]string `json:"agentProviders,omitempty"`
+	AgentProviders      map[string]string `json:"agentProviders,omitempty"`
+	AgentProviderModels map[string]string `json:"agentProviderModels,omitempty"`
 	// HiddenModels are the catalog entries (their ids, "<provider>/<model>"
 	// or a group's) taken out of an agent's lists one by one, by agent id,
 	// after Visible: a model not named here, a new one among them, is shown.
