@@ -1,6 +1,6 @@
 {
   "name": "uni-switch",
-  "version": "0.5.40",
+  "version": "0.5.41",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.12.3",

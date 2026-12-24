@@ -30,12 +30,15 @@ an existing file while keeping custom fields and Astra's reasoning modes.
 The client-first Providers page's Use action loads an independent picker via
 `GET /api/agents/provider-models/{id}?provider=...`, then applies an enabled
 model with `POST /api/agents/use-provider/{id}`. The backend adapter spells
-the model for the client, connects it when needed, and persists
-`settings.AgentProviders`. `provider.CatalogFor` restricts its native model
-files and gateway model list to that provider. Request routing qualifies
-bare model names with the selection, refuses explicit references to another
-provider, and removes other providers from fallback candidates. The setting
-is per client; clients without a selection retain their existing behavior.
+the model for the client, connects it when needed, and saves the provider
+and exact catalog ID (including any key group) in `settings.AgentProviders`
+and `settings.AgentProviderModels` together. A failed switch restores both,
+including for the paired Claude adapters. `provider.CatalogFor` restricts
+native model files and the gateway model list to the selected provider.
+[Resumed turns](gateway-routing.md#resuming-after-a-provider-switch) can use
+the new selection even when a client retains its previous model ID. Clients
+without a selection retain their existing behavior. See
+`TestCodexSessionFollowsProviderSwitch` and `TestUseProviderFailedWriteRestoresPreviousSelection`.
 The Use picker can still list a different provider for the next switch.
 `UseEntries` also offers fetched API models outside old picks. Catalog and
 picker share endpoint, disabled model, retirement and key ownership checks.

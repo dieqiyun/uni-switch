@@ -16,6 +16,23 @@ before its first request. The merged list and its ETag use the same set.
 The key-specific catalog continues to use only that key's own history.
 See `TestCodexModelListKeepsUsedModelsInTheAppsHundred`.
 
+## Resuming after a provider switch
+
+`clientRoute` applies the [client's selection](agent-wiring.md#explicit-provider-selection-in-uni-switch)
+to inference, Claude token counts and Codex search. Bare IDs still use the
+selected provider and explicit IDs on that provider stay intact. A resumed
+turn naming another known provider uses the exact model and key group last
+confirmed for this client, not the old model with a different prefix. This
+changes the request route, not the conversation or the client's files.
+
+Older settings with only a provider pin may use the configured client model
+via `CodexSideModel` or `StandIn`. In either case the target must still be
+visible in that client's selected catalog. Missing targets and stale key
+aliases fail locally; the gateway never guesses a replacement. Model and
+caller restrictions still apply, and inference fallback candidates stay on
+the selected provider. See `TestClientProviderSwitchKeepsGroupAndRestrictions`,
+`TestClientProviderSwitchLegacyCodexConfig` and `scripts/qa-source-model-sync.mjs`.
+
 ## Invalid request bodies
 
 After bounded decoding, `jsonEnvelope` accepts a UTF-8 BOM and trailing NUL

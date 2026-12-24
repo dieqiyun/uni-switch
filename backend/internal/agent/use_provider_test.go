@@ -1,7 +1,11 @@
 package agent
 
 import (
+	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,6 +17,50 @@ import (
 	"github.com/dieqiyun/uni-switch/backend/internal/gateway"
 	"github.com/dieqiyun/uni-switch/backend/internal/provider"
 )
+
+func TestCodexSessionFollowsProviderSwitch(t *testing.T) {
+	home, read := codexHome(t, "", "")
+	client := codex(home)
+	upstream := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		var body struct{ Model string }
+		if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		if request.URL.Path != "/v1/responses" || body.Model != "new-model" || request.Header.Get("Authorization") != "Bearer qa-premium" {
+			t.Errorf("wrong upstream route: %s model=%q or wrong key group", request.URL.Path, body.Model)
+		}
+		response.Header().Set("Content-Type", "application/json")
+		io.WriteString(response, `{"id":"from-new-provider","object":"response","status":"completed","model":"new-model","output":[],"usage":{"input_tokens":1,"output_tokens":1}}`)
+	}))
+	t.Cleanup(upstream.Close)
+	relay := provider.Provider{ID: "relay", Name: "Relay", Responses: upstream.URL + "/v1", Models: []string{"m1", "new-model"}, KeyGroups: true, Key: "qa-basic", Keys: []provider.KeyAccount{{Key: "qa-premium"}}}
+	if err := provider.Save(relay); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.UseProvider("fake", "fake/m1"); err != nil {
+		t.Fatal(err)
+	}
+	chosen := "relay/~key/" + provider.KeyID("qa-premium") + "/new-model"
+	if err := client.UseProvider("relay", chosen); err != nil {
+		t.Fatal(err)
+	}
+	before := read()
+	if !strings.Contains(before, chosen) {
+		t.Fatal("Codex config did not switch to the chosen model")
+	}
+	request := httptest.NewRequest("POST", "http://127.0.0.1/v1/responses", strings.NewReader(`{"model":"fake/m1","input":"continue","stream":false}`))
+	request.RemoteAddr = "127.0.0.1:32100"
+	request.Header.Set("Authorization", "Bearer uni-switch")
+	request.Header.Set("User-Agent", "codex_cli_rs/0.177.0")
+	response := httptest.NewRecorder()
+	gateway.New().Front().ServeHTTP(response, request)
+	if response.Code != 200 || !strings.Contains(response.Body.String(), "from-new-provider") {
+		t.Fatalf("resumed Codex session after switching: %d %s", response.Code, response.Body)
+	}
+	if read() != before {
+		t.Fatal("resuming a session changed Codex config")
+	}
+}
 
 func TestUseFetchedModelOutsideOldPicks(t *testing.T) {
 	home, read := codexHome(t, "", "")
@@ -51,7 +99,7 @@ func TestUseFetchedModelOutsideOldPicks(t *testing.T) {
 		t.Fatal("failed write succeeded")
 	}
 	stored, err := provider.Find("relay")
-	if err != nil || !slices.Equal(stored.Models, relay.Models) || !provider.ModelOff("codex")(want) || provider.AgentProvider("codex") != "fake" {
+	if err != nil || !slices.Equal(stored.Models, relay.Models) || !provider.ModelOff("codex")(want) || provider.AgentProvider("codex") != "fake" || provider.AgentProviderModel("codex") != "fake/m1" {
 		t.Fatal("failed switch changed saved choices")
 	}
 	if err := client.UseProvider("relay", want); err != nil {
@@ -91,7 +139,7 @@ func TestUseProviderFailedWriteRestoresPreviousSelection(t *testing.T) {
 	if err := cx.UseProvider("other", "other/m2"); err == nil {
 		t.Fatal("failed apply succeeded")
 	}
-	if provider.AgentProvider("codex") != "fake" || cx.Field("model").Get() != "fake/m1" || !strings.Contains(read(), "requires_openai_auth = false") {
+	if provider.AgentProvider("codex") != "fake" || provider.AgentProviderModel("codex") != "fake/m1" || cx.Field("model").Get() != "fake/m1" || !strings.Contains(read(), "requires_openai_auth = false") {
 		t.Fatalf("rollback lost selection:\nbefore %s\nafter %s", before, read())
 	}
 }
@@ -106,7 +154,7 @@ func TestUseProviderSwitchesCatalogAndCanSwitchAgain(t *testing.T) {
 		if err := cx.UseProvider(pair[0], pair[1]); err != nil {
 			t.Fatal(err)
 		}
-		if provider.AgentProvider("codex") != pair[0] || !strings.Contains(read(), `model = "`+pair[1]+`"`) {
+		if provider.AgentProvider("codex") != pair[0] || provider.AgentProviderModel("codex") != pair[1] || !strings.Contains(read(), `model = "`+pair[1]+`"`) {
 			t.Fatal(read())
 		}
 		shown, _ := provider.CatalogFor("codex")
@@ -145,7 +193,7 @@ func TestUseProviderConfiguresClaudeCLIAndDesktop(t *testing.T) {
 			t.Fatal(got)
 		}
 		for _, target := range []string{"claude", "claude-desktop"} {
-			if provider.AgentProvider(target) != id {
+			if provider.AgentProvider(target) != id || provider.AgentProviderModel(target) != id+"/m1" {
 				t.Fatal(target + " did not select " + id)
 			}
 		}

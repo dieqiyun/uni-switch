@@ -29722,7 +29722,7 @@
     },
     {
       "path": "docs/subsystems/gateway-routing.md",
-      "sha256": "0e5cea77baf3b9255895c165b436aecf55d103846c9447470392b5f7fdb3d6f5",
+      "sha256": "71836c523894c9d738319d32891da24c852b1e1b1dcd4416040a5d8868b3ea7b",
       "reason": "Document watch model updates after delayed body parsing so timeout reports remain identifiable, alongside the retained local gateway and ordinary fallback contracts. Recognize a failed HTTP/1.1 request write when the reader returns EOF first; preserve complete-write and unknown-write boundaries. Document blank User-Agent overrides and the stable Claude cache prefix at Dieqiyun. Document Codex loopback diagnostics and reasoning mode handling. Document default image input, manual opt-outs and fallback after an upstream refusal. Describe provider list refresh, explicit selection and Codex model visibility."
     },
     {
@@ -35571,8 +35571,8 @@
     },
     {
       "path": "internal/gateway/codex_search.go",
-      "sha256": "82647669e0ec6badb89d8483eb638946cb7f606394f5b3add9f5b3ffc8ae1fc0",
-      "reason": "Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow."
+      "sha256": "350f40c81299d301323bf166da4be6bcfdc59ef60f6d52422ac9e6ee059dea76",
+      "reason": "Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Route Codex searches from resumed conversations through the current client selection."
     },
     {
       "path": "internal/gateway/codex_side_effort_test.go",
@@ -36386,7 +36386,7 @@
     },
     {
       "path": "internal/gateway/gateway.go",
-      "sha256": "7dbf39b81537e47e12a0869500b04220e1b2cca0d598e7741a5aca4708fe26ee",
+      "sha256": "b91d040b1c68f5b4ec9d0e0ce3086870fc6932f0381255153e8cc7387157994f",
       "reason": "Remove third-party extension integration and preserve statically compiled core features and legacy data; update related regression coverage and documentation. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Remove external observability, OTLP/Langfuse collectors, gateway and usage observers, exported agent conversation traces, and related settings/UI/tests; retain local accounting and routing diagnostics. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Use the uni-switch product namespaces and reduced provider directory; remove remote gateway discovery, following, management and bridges; provide a client-first sidebar and explicit Add flow. Remove the Usage reports module, reporting APIs, tray totals and session Token/cost rendering; preserve local protocol accounting, account allowances, limits, routing diagnostics and session management. Remove routing group management, automatic grouping, templates, group rules and group execution from source; retain shared model parsing, direct provider routing, key/account rotation, fallbacks and historical trace decoding. Merge the sidebar version/update row, remove the credential note and add persistent accessible section disclosure. Normalize invalid request envelopes across protocol parsers into safe JSON 400 diagnostics, preserve protocol error shapes, and prevent Gemini conversion from hiding trailing data. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads. Enforce explicit client provider selections on native Codex bare-model requests and native ChatGPT relay paths, recognizing client headers without requiring an attribution token. Apply the selected provider billing-line rule to Messages token counting. Publish group labels in client model metadata and accept readable picker IDs before routing. Forward migrated Anthropic requests to their original explicit message path. Diagnose malformed local JSON uploads and apply ChatGPT speed and Codex effort settings per route. Advertise tool parameters and try direct image input before description unless explicitly disabled."
     },
     {
@@ -41347,7 +41347,7 @@
     },
     {
       "path": "internal/gui/settings_keep_test.go",
-      "sha256": "9d1cd4c26125d3a4b228b1f2269c319312ada2b8560487c0f81baa452edb52de",
+      "sha256": "8ccb5d5f58999be14e060213971ca5461f774376eec2220d3953d0d10c7f038d",
       "reason": "Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Simplify settings and provider onboarding with progressive advanced controls, per-account automation, automatic model listing, native text zoom and autostart, contextual provider actions and concise connection errors; remove the retired classifier timeout. Preserve explicit per-client provider choices across ordinary Settings saves and cover the new provider-card endpoints in the route/CLI parity contract."
     },
     {
@@ -52856,7 +52856,7 @@
     },
     {
       "path": "internal/settings/settings.go",
-      "sha256": "7abfbdf7489c03458f6f6471ad57de548b8103f247430e7e204213665390642a",
+      "sha256": "e8c7df489d187e8037f08bfc2d7fd304a4a45734a96bf81cab4e072545643815",
       "reason": "Remove cross-computer synchronization, portable/manual/automatic backups and obsolete feature-only tests; retain local config write safety and historical data compatibility. Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Remove external observability, OTLP/Langfuse collectors, gateway and usage observers, exported agent conversation traces, and related settings/UI/tests; retain local accounting and routing diagnostics. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Simplify settings and provider onboarding with progressive advanced controls, per-account automation, automatic model listing, native text zoom and autostart, contextual provider actions and concise connection errors; remove the retired classifier timeout. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads."
     },
     {
@@ -52891,7 +52891,7 @@
     },
     {
       "path": "internal/settingsapi/settingsapi.go",
-      "sha256": "50096d72e27fd3cd6012d7396567300e2ad7c74306017035d7b2f3487c829702",
+      "sha256": "4cc68878340b688012eccd798be3459e6960b511f1fc97b34d802817501fbb3c",
       "reason": "Remove LAN sharing and remote management listeners; retain local gateway, WSL and client configuration contracts, with corresponding help and regression updates. Remove configurable request/response masking, local detection models, rules, reversible placeholders, routes and related controls; retain diagnostic credential cleanup and protocol behavior. Remove external observability, OTLP/Langfuse collectors, gateway and usage observers, exported agent conversation traces, and related settings/UI/tests; retain local accounting and routing diagnostics. Use the uni-switch product, module and client/wire namespaces; remove built-in vendor API presets and unavailable upstream services/recommendations. Simplify settings and provider onboarding with progressive advanced controls, per-account automation, automatic model listing, native text zoom and autostart, contextual provider actions and concise connection errors; remove the retired classifier timeout. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Repair the retained local key contract, reject retired routing preferences and wait out concurrent Windows credential-file replacements; preserve confirmed deletion and regression coverage. Preserve explicit per-client provider choices across ordinary Settings saves and cover the new provider-card endpoints in the route/CLI parity contract."
     },
     {
@@ -54216,7 +54216,7 @@
     },
     {
       "path": "docs/subsystems/agent-wiring.md",
-      "sha256": "0253b876a41faa7c92fe1292070464a91dadf0fbc359e2317d31bd92dd2e9691",
+      "sha256": "656d1727e5abec5b6a72eb7564ec60fac0bd59af135f546c41eecf592b0b06bf",
       "reason": "Document external configuration precedence and Desktop profile selection and restart behavior. Expose named API key groups with independent model selections, stable credential-free IDs, group-specific routing, backward-compatible ordinary selections, and accessible multilingual controls. Document adaptive Codex auth and structured request-validation failures in the integrated local core. Repair integrated retained behavior: local key attribution and revocation, ordinary provider/key fallback, stable client sync, native identity and Windows transport/path handling; remove retired terminal usage reports. Persist explicit per-client provider selections, restrict native catalogs and fallback routing, show accessible active-provider state, and apply Claude Code choices through both CLI and native Desktop adapters. Preserve the last valid Codex auth requirement during incomplete login reads. Document the runtime Codex process isolation boundary in every core build. Document Codex loopback diagnostics and reasoning mode handling. Document default image input, manual opt-outs and fallback after an upstream refusal. Describe provider list refresh, explicit selection and Codex model visibility."
     },
     {
